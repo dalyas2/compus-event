@@ -6,3 +6,5 @@ __pycache__/
 *.py[cod]
 staticfiles/
 .vscode/
+.neon
+node_modules/

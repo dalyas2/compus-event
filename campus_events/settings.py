@@ -7,7 +7,8 @@ from dotenv import load_dotenv
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-load_dotenv(BASE_DIR / ".env", override=True, encoding="utf-8-sig")
+load_dotenv(BASE_DIR / ".env.local", encoding="utf-8-sig")
+load_dotenv(BASE_DIR / ".env", encoding="utf-8-sig")
 
 DEBUG = os.environ.get("DEBUG", "False").strip().lower() in ("1", "true", "yes", "on")
 
@@ -75,7 +76,17 @@ WSGI_APPLICATION = "campus_events.wsgi.application"
 
 database_url = os.getenv("DATABASE_URL", "").strip()
 if database_url:
-    DATABASES = {"default": dj_database_url.parse(database_url)}
+    DATABASES = {
+        "default": dj_database_url.config(
+            conn_max_age=300,
+            conn_health_checks=True,
+            disable_server_side_cursors=True,
+        )
+    }
+    DATABASES["default"].setdefault("OPTIONS", {}).setdefault(
+        "sslmode",
+        "require",
+    )
 else:
     DATABASES = {
         "default": {
