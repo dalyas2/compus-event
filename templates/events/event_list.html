@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+
+{% block title %}Events | Campus Events{% endblock %}
+
+{% block content %}
+  <h1 class="h2 mb-4">Upcoming events</h1>
+
+  <form method="get" class="row g-2 align-items-end mb-4">
+    <div class="col-12 col-md-6">
+      <label class="form-label" for="event-search">Search by title</label>
+      <input
+        class="form-control"
+        id="event-search"
+        name="search"
+        type="search"
+        value="{{ search }}"
+        placeholder="Search events">
+    </div>
+    <div class="col-12 col-md-4">
+      <label class="form-label" for="event-category">Category</label>
+      <select class="form-select" id="event-category" name="category">
+        <option value="">All categories</option>
+        {% for value, label in categories %}
+          <option value="{{ value }}"{% if selected_category == value %} selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-12 col-md-2 d-grid">
+      <button class="btn btn-primary" type="submit">Search</button>
+    </div>
+  </form>
+
+  <div class="row g-3">
+    {% for event in events %}
+      <div class="col-12 col-md-6 col-lg-4">
+        <article class="card h-100">
+          <div class="card-body d-flex flex-column">
+            <h2 class="h5 card-title">
+              <a class="text-decoration-none" href="{% url 'event_detail' event_id=event.pk %}">
+                {{ event.title }}
+              </a>
+            </h2>
+            <p class="text-muted mb-2">{{ event.get_category_display }}</p>
+            <p class="mb-1">{{ event.start_time|date:"M j, Y, P" }}</p>
+            <p class="mb-3">{{ event.location }}</p>
+            <p class="mt-auto mb-0">
+              {% if event.is_full %}
+                <span class="badge text-bg-secondary">Full</span>
+              {% else %}
+                {{ event.remaining_capacity }} spots remaining
+              {% endif %}
+            </p>
+          </div>
+        </article>
+      </div>
+    {% empty %}
+      <div class="col-12">
+        <p class="text-muted">No upcoming events match your search.</p>
+      </div>
+    {% endfor %}
+  </div>
+{% endblock %}

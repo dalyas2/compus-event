@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+
+{% block title %}{% if event %}Edit event{% else %}Create event{% endif %} | Campus Events{% endblock %}
+
+{% block content %}
+  <div class="row justify-content-center">
+    <div class="col-lg-8">
+      <h1 class="h2 mb-4">{% if event %}Edit event{% else %}Create event{% endif %}</h1>
+
+      <form method="post" class="vstack gap-3">
+        {% csrf_token %}
+        {% if form.non_field_errors %}
+          <div class="alert alert-danger" role="alert">
+            {{ form.non_field_errors }}
+          </div>
+        {% endif %}
+
+        {% for field in form %}
+          <div>
+            <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+            {{ field }}
+            {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+            {% for error in field.errors %}
+              <div class="invalid-feedback d-block">{{ error }}</div>
+            {% endfor %}
+          </div>
+        {% endfor %}
+
+        <div class="d-flex flex-column flex-sm-row gap-2">
+          <button class="btn btn-primary" type="submit">
+            {% if event %}Save changes{% else %}Create event{% endif %}
+          </button>
+          <a class="btn btn-outline-secondary" href="{% url 'my_events' %}">Back to My Events</a>
+        </div>
+      </form>
+
+      {% if event and not event.is_cancelled %}
+        <hr class="my-4">
+        <form method="post" action="{% url 'cancel_event' event_id=event.pk %}">
+          {% csrf_token %}
+          <button class="btn btn-outline-danger" type="submit">Cancel event</button>
+        </form>
+      {% endif %}
+    </div>
+  </div>
+{% endblock %}

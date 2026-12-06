@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+
+{% block title %}My Events | Campus Events{% endblock %}
+
+{% block content %}
+  <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 mb-4">
+    <h1 class="h2 mb-0">My Events</h1>
+    <a class="btn btn-primary" href="{% url 'create_event' %}">Create event</a>
+  </div>
+
+  <div class="list-group">
+    {% for event in events %}
+      <section class="list-group-item">
+        <div class="d-flex flex-column flex-md-row justify-content-between gap-3">
+          <div>
+            <h2 class="h5 mb-1">
+              <a class="text-decoration-none" href="{% url 'event_detail' event_id=event.pk %}">
+                {{ event.title }}
+              </a>
+            </h2>
+            <p class="mb-2">
+              {{ event.confirmed_count }} / {{ event.capacity }} confirmed
+              <span class="mx-1">·</span>
+              {{ event.waitlist_count }} waitlisted
+              {% if event.is_cancelled %}
+                <span class="badge text-bg-danger ms-1">Cancelled</span>
+              {% endif %}
+            </p>
+          </div>
+          <div class="d-flex flex-wrap gap-2 align-items-start">
+            <a class="btn btn-sm btn-outline-primary" href="{% url 'edit_event' event_id=event.pk %}">
+              Edit
+            </a>
+            <a class="btn btn-sm btn-outline-secondary" href="{% url 'event_attendees' event_id=event.pk %}">
+              Attendees
+            </a>
+          </div>
+        </div>
+      </section>
+    {% empty %}
+      <p class="text-muted">You have not created any events yet.</p>
+    {% endfor %}
+  </div>
+{% endblock %}

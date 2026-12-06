@@ -1,0 +1,274 @@
+from datetime import timedelta
+
+from django.test import TestCase
+from django.urls import reverse
+from django.utils import timezone
+
+from accounts.models import User
+from events.models import Event, Registration
+from events.services.event_service import cancel_event
+from events.services.registration_service import register_for_event
+from events.tests.factories import make_event, make_organizer, make_student
+
+
+def valid_event_form_data(**overrides):
+    start_time = timezone.localtime(
+        timezone.now() + timedelta(days=10),
+    ).replace(second=0, microsecond=0)
+    data = {
+        "title": "Organizer event",
+        "description": "Event description",
+        "category": Event.Category.WORKSHOP,
+        "start_time": start_time.strftime("%Y-%m-%dT%H:%M"),
+        "end_time": (start_time + timedelta(hours=2)).strftime("%Y-%m-%dT%H:%M"),
+        "location": "Campus hall",
+        "capacity": "10",
+    }
+    data.update(overrides)
+    return data
+
+
+class EventViewTests(TestCase):
+    def test_anonymous_user_is_redirected_to_login(self):
+        response = self.client.get(reverse("event_list"))
+
+        self.assertRedirects(
+            response,
+            f"{reverse('login')}?next={reverse('event_list')}",
+        )
+
+    def test_organizer_and_admin_get_403_on_register(self):
+        event = make_event(make_organizer())
+        users = (
+            make_organizer(),
+            User.objects.create_user(
+                username="admin_user",
+                email="admin@example.com",
+                password="test-password",
+                role=User.Role.ADMIN,
+            ),
+        )
+        register_url = reverse(
+            "register_for_event",
+            kwargs={"event_id": event.pk},
+        )
+
+        for user in users:
+            with self.subTest(role=user.role):
+                self.client.force_login(user)
+                response = self.client.post(register_url)
+                self.assertEqual(response.status_code, 403)
+
+    def test_student_can_register_and_sees_waitlist_position(self):
+        organizer = make_organizer()
+        event = make_event(organizer, capacity=1)
+        register_for_event(make_student(), event.pk)
+        student = make_student()
+        self.client.force_login(student)
+
+        response = self.client.post(
+            reverse("register_for_event", kwargs={"event_id": event.pk}),
+        )
+
+        self.assertRedirects(
+            response,
+            reverse("event_detail", kwargs={"event_id": event.pk}),
+        )
+        detail_response = self.client.get(
+            reverse("event_detail", kwargs={"event_id": event.pk}),
+        )
+        self.assertContains(detail_response, "Waitlisted #1")
+
+    def test_search_filters_by_title(self):
+        organizer = make_organizer()
+        matching = make_event(organizer, title="Quantum Lecture")
+        nonmatching = make_event(organizer, title="Astronomy Workshop")
+        self.client.force_login(make_student())
+
+        response = self.client.get(
+            reverse("event_list"),
+            {"search": "quantum"},
+        )
+
+        self.assertContains(response, matching.title)
+        self.assertNotContains(response, nonmatching.title)
+
+    def test_category_filter_filters_events(self):
+        organizer = make_organizer()
+        seminar = make_event(
+            organizer,
+            title="Research Seminar",
+            category=Event.Category.SEMINAR,
+        )
+        workshop = make_event(
+            organizer,
+            title="Design Workshop",
+            category=Event.Category.WORKSHOP,
+        )
+        self.client.force_login(make_student())
+
+        response = self.client.get(
+            reverse("event_list"),
+            {"category": Event.Category.SEMINAR},
+        )
+
+        self.assertContains(response, seminar.title)
+        self.assertNotContains(response, workshop.title)
+
+    def test_cancelled_event_is_not_in_the_list(self):
+        organizer = make_organizer()
+        event = make_event(organizer, title="Cancelled event")
+        cancel_event(organizer, event.pk)
+        self.client.force_login(make_student())
+
+        response = self.client.get(reverse("event_list"))
+
+        self.assertNotContains(response, event.title)
+
+    def test_my_events_displays_waitlist_status(self):
+        organizer = make_organizer()
+        event = make_event(organizer, capacity=1)
+        register_for_event(make_student(), event.pk)
+        student = make_student()
+        register_for_event(student, event.pk)
+        self.client.force_login(student)
+
+        response = self.client.get(reverse("my_events"))
+
+        self.assertContains(response, "Waitlisted #1")
+
+    def test_student_gets_403_on_create_event(self):
+        self.client.force_login(make_student())
+
+        response = self.client.get(reverse("create_event"))
+
+        self.assertEqual(response.status_code, 403)
+
+    def test_organizer_cannot_open_another_organizers_edit_or_attendees_pages(self):
+        owner = make_organizer()
+        event = make_event(owner)
+        self.client.force_login(make_organizer())
+
+        edit_response = self.client.get(
+            reverse("edit_event", kwargs={"event_id": event.pk}),
+        )
+        attendees_response = self.client.get(
+            reverse("event_attendees", kwargs={"event_id": event.pk}),
+        )
+
+        self.assertEqual(edit_response.status_code, 403)
+        self.assertEqual(attendees_response.status_code, 403)
+
+    def test_organizer_can_create_and_edit_own_event(self):
+        organizer = make_organizer()
+        self.client.force_login(organizer)
+
+        create_response = self.client.post(
+            reverse("create_event"),
+            valid_event_form_data(title="Created event"),
+        )
+
+        event = Event.objects.get(title="Created event")
+        self.assertEqual(event.organizer, organizer)
+        self.assertRedirects(
+            create_response,
+            reverse("event_detail", kwargs={"event_id": event.pk}),
+        )
+
+        edit_response = self.client.post(
+            reverse("edit_event", kwargs={"event_id": event.pk}),
+            valid_event_form_data(title="Updated event", capacity="12"),
+        )
+
+        event.refresh_from_db()
+        self.assertEqual(event.title, "Updated event")
+        self.assertEqual(event.capacity, 12)
+        self.assertRedirects(
+            edit_response,
+            reverse("event_detail", kwargs={"event_id": event.pk}),
+        )
+
+    def test_reducing_capacity_below_confirmed_shows_error_without_saving(self):
+        organizer = make_organizer()
+        event = make_event(organizer, capacity=4)
+        register_for_event(make_student(), event.pk)
+        register_for_event(make_student(), event.pk)
+        self.client.force_login(organizer)
+        form_data = valid_event_form_data(
+            title=event.title,
+            capacity="1",
+        )
+
+        response = self.client.post(
+            reverse("edit_event", kwargs={"event_id": event.pk}),
+            form_data,
+        )
+
+        event.refresh_from_db()
+        self.assertContains(
+            response,
+            "Capacity cannot be lower than the number of confirmed registrations.",
+        )
+        self.assertEqual(event.capacity, 4)
+        self.assertEqual(
+            Registration.objects.filter(
+                event=event,
+                status=Registration.Status.CONFIRMED,
+            ).count(),
+            2,
+        )
+
+    def test_cancelling_event_hides_it_but_keeps_student_registration_cancelled(self):
+        organizer = make_organizer()
+        student = make_student()
+        event = make_event(organizer, title="Cancelled organizer event")
+        register_for_event(student, event.pk)
+        self.client.force_login(organizer)
+
+        cancel_response = self.client.post(
+            reverse("cancel_event", kwargs={"event_id": event.pk}),
+        )
+
+        self.assertRedirects(cancel_response, reverse("my_events"))
+        self.client.force_login(student)
+        event_list_response = self.client.get(reverse("event_list"))
+        my_events_response = self.client.get(reverse("my_events"))
+
+        self.assertNotContains(event_list_response, event.title)
+        self.assertContains(my_events_response, event.title)
+        self.assertContains(my_events_response, "Cancelled")
+
+    def test_organizer_my_events_shows_registration_counts_and_cancelled_badge(self):
+        organizer = make_organizer()
+        event = make_event(organizer, capacity=1)
+        register_for_event(make_student(), event.pk)
+        register_for_event(make_student(), event.pk)
+        cancel_event(organizer, event.pk)
+        self.client.force_login(organizer)
+
+        response = self.client.get(reverse("my_events"))
+
+        self.assertContains(response, "1 / 1 confirmed")
+        self.assertContains(response, "1 waitlisted")
+        self.assertContains(response, "Cancelled")
+
+    def test_attendees_page_displays_waitlist_in_order_with_positions(self):
+        organizer = make_organizer()
+        event = make_event(organizer, capacity=1)
+        register_for_event(make_student(), event.pk)
+        first_waitlisted = make_student()
+        second_waitlisted = make_student()
+        register_for_event(first_waitlisted, event.pk)
+        register_for_event(second_waitlisted, event.pk)
+        self.client.force_login(organizer)
+
+        response = self.client.get(
+            reverse("event_attendees", kwargs={"event_id": event.pk}),
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertLess(
+            response.content.index(first_waitlisted.username.encode()),
+            response.content.index(second_waitlisted.username.encode()),
+        )
+        self.assertContains(response, '<th scope="row">2</th>', html=True)

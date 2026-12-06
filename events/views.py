@@ -1,0 +1,173 @@
+from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from django.http import Http404, HttpResponseForbidden
+from django.shortcuts import redirect, render
+from django.views.decorators.http import require_POST
+
+from accounts.models import User
+from events.forms import EventForm
+from events.permissions import role_required
+from events.services.exceptions import BusinessRuleError, PermissionDeniedError
+from events.services.queries import (
+    get_event_categories,
+    get_event_detail_data,
+    get_attendees,
+    get_organizer_event,
+    get_organizer_events,
+    get_student_registrations,
+    list_upcoming_events,
+)
+from events.services.event_service import (
+    cancel_event as cancel_event_service,
+    create_event,
+    update_event,
+)
+from events.services.registration_service import (
+    cancel_registration as cancel_registration_service,
+    get_registration_state,
+    register_for_event as register_for_event_service,
+)
+
+
+@login_required
+def event_list(request):
+    search = request.GET.get("search", "")
+    category = request.GET.get("category", "")
+    context = {
+        "events": list_upcoming_events(
+            search=search or None,
+            category=category or None,
+        ),
+        "categories": get_event_categories(),
+        "search": search,
+        "selected_category": category,
+    }
+    return render(request, "events/event_list.html", context)
+
+
+@login_required
+def event_detail(request, event_id):
+    context = get_event_detail_data(request.user, event_id)
+    if context is None:
+        raise Http404
+    return render(request, "events/event_detail.html", context)
+
+
+@role_required(User.Role.STUDENT, User.Role.ORGANIZER)
+def my_events(request):
+    if request.user.role == User.Role.STUDENT:
+        registrations = [
+            {
+                "registration": registration,
+                "state": get_registration_state(request.user, registration.event),
+            }
+            for registration in get_student_registrations(request.user)
+        ]
+        return render(
+            request,
+            "events/my_events.html",
+            {"registrations": registrations},
+        )
+    return render(
+        request,
+        "events/organizer_events.html",
+        {"events": get_organizer_events(request.user)},
+    )
+
+
+@role_required(User.Role.STUDENT)
+@require_POST
+def register_for_event_view(request, event_id):
+    try:
+        register_for_event_service(request.user, event_id)
+    except BusinessRuleError as error:
+        messages.error(request, str(error))
+    else:
+        messages.success(request, "You are registered for this event.")
+    return redirect("event_detail", event_id=event_id)
+
+
+@role_required(User.Role.STUDENT)
+@require_POST
+def cancel_registration_view(request, event_id):
+    try:
+        cancel_registration_service(request.user, event_id)
+    except BusinessRuleError as error:
+        messages.error(request, str(error))
+    else:
+        messages.success(request, "Your registration has been cancelled.")
+    return redirect("event_detail", event_id=event_id)
+
+
+@role_required(User.Role.ORGANIZER)
+def create_event_view(request):
+    form = EventForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        try:
+            event = create_event(request.user, **form.cleaned_data)
+        except BusinessRuleError as error:
+            form.add_error(None, str(error))
+        else:
+            messages.success(request, "Your event has been created.")
+            return redirect("event_detail", event_id=event.pk)
+    return render(request, "events/event_form.html", {"form": form})
+
+
+@role_required(User.Role.ORGANIZER)
+def edit_event_view(request, event_id):
+    try:
+        event = get_organizer_event(request.user, event_id)
+    except PermissionDeniedError as error:
+        return HttpResponseForbidden(str(error))
+
+    form = EventForm(request.POST or None, instance=event)
+    if request.method == "POST" and form.is_valid():
+        try:
+            updated_event = update_event(
+                request.user,
+                event_id,
+                **form.cleaned_data,
+            )
+        except PermissionDeniedError as error:
+            return HttpResponseForbidden(str(error))
+        except BusinessRuleError as error:
+            form.add_error(None, str(error))
+        else:
+            messages.success(request, "Your event has been updated.")
+            return redirect("event_detail", event_id=updated_event.pk)
+    return render(
+        request,
+        "events/event_form.html",
+        {"event": event, "form": form},
+    )
+
+
+@role_required(User.Role.ORGANIZER)
+@require_POST
+def cancel_event_view(request, event_id):
+    try:
+        cancel_event_service(request.user, event_id)
+    except PermissionDeniedError as error:
+        return HttpResponseForbidden(str(error))
+    except BusinessRuleError as error:
+        messages.error(request, str(error))
+    else:
+        messages.success(request, "The event has been cancelled.")
+    return redirect("my_events")
+
+
+@role_required(User.Role.ORGANIZER)
+def attendees_view(request, event_id):
+    try:
+        confirmed, waitlisted = get_attendees(request.user, event_id)
+    except PermissionDeniedError as error:
+        return HttpResponseForbidden(str(error))
+    return render(
+        request,
+        "events/attendees.html",
+        {
+            "confirmed_attendees": confirmed,
+            "waitlisted_attendees": waitlisted,
+            "event_id": event_id,
+        },
+    )

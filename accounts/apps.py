@@ -1,0 +1,11 @@
+from django.contrib.admin.apps import AdminConfig
+from django.apps import AppConfig
+
+
+class AccountsConfig(AppConfig):
+    default_auto_field = 'django.db.models.BigAutoField'
+    name = 'accounts'
+
+
+class CampusAdminConfig(AdminConfig):
+    default_site = "accounts.admin_site.CampusAdminSite"

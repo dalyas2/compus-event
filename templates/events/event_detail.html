@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+
+{% block title %}{{ event.title }} | Campus Events{% endblock %}
+
+{% block content %}
+  <article>
+    <h1 class="h2">{{ event.title }}</h1>
+    <p><span class="badge text-bg-primary">{{ event.get_category_display }}</span></p>
+    <p>{{ event.description|linebreaks }}</p>
+
+    <dl class="row">
+      <dt class="col-sm-3">Starts</dt>
+      <dd class="col-sm-9">{{ event.start_time|date:"M j, Y, P" }}</dd>
+
+      <dt class="col-sm-3">Ends</dt>
+      <dd class="col-sm-9">{{ event.end_time|date:"M j, Y, P" }}</dd>
+
+      <dt class="col-sm-3">Location</dt>
+      <dd class="col-sm-9">{{ event.location }}</dd>
+
+      <dt class="col-sm-3">Organizer</dt>
+      <dd class="col-sm-9">{{ event.organizer.username }}</dd>
+
+      <dt class="col-sm-3">Capacity</dt>
+      <dd class="col-sm-9">{{ event.capacity }}</dd>
+    </dl>
+
+    <p>
+      Registration status:
+      <span class="badge text-bg-secondary">{{ registration_state.display_label }}</span>
+    </p>
+
+    {% if registration_action == "register" %}
+      <form method="post" action="{% url 'register_for_event' event_id=event.pk %}">
+        {% csrf_token %}
+        <button class="btn btn-primary" type="submit">Register</button>
+      </form>
+    {% elif registration_action == "cancel" %}
+      <form method="post" action="{% url 'cancel_registration' event_id=event.pk %}">
+        {% csrf_token %}
+        <button class="btn btn-outline-danger" type="submit">Cancel registration</button>
+      </form>
+    {% endif %}
+  </article>
+{% endblock %}

@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+
+{% block title %}Event attendees | Campus Events{% endblock %}
+
+{% block content %}
+  <h1 class="h2 mb-4">Event attendees</h1>
+
+  <section class="mb-5">
+    <h2 class="h4">Confirmed participants</h2>
+    <div class="table-responsive">
+      <table class="table table-striped align-middle">
+        <thead>
+          <tr><th scope="col">#</th><th scope="col">Username</th><th scope="col">Email</th></tr>
+        </thead>
+        <tbody>
+          {% for registration in confirmed_attendees %}
+            <tr>
+              <th scope="row">{{ forloop.counter }}</th>
+              <td>{{ registration.user.username }}</td>
+              <td>{{ registration.user.email }}</td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="3" class="text-muted">No confirmed participants.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <h2 class="h4">Waitlist</h2>
+    <div class="table-responsive">
+      <table class="table table-striped align-middle">
+        <thead>
+          <tr><th scope="col">Position</th><th scope="col">Username</th><th scope="col">Email</th></tr>
+        </thead>
+        <tbody>
+          {% for registration in waitlisted_attendees %}
+            <tr>
+              <th scope="row">{{ forloop.counter }}</th>
+              <td>{{ registration.user.username }}</td>
+              <td>{{ registration.user.email }}</td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="3" class="text-muted">No waitlisted participants.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+{% endblock %}
