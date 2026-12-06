@@ -1,3 +1,5 @@
+[![Tests](https://github.com/OWNER/compus-events/actions/workflows/tests.yml/badge.svg)](https://github.com/OWNER/compus-events/actions/workflows/tests.yml)
+
 # Campus Events
 
 ## Local setup (Windows PowerShell)
