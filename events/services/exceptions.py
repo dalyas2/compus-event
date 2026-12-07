@@ -14,6 +14,10 @@ class EventCancelledError(BusinessRuleError):
     """Raised when an operation is attempted on a cancelled event."""
 
 
+class EventNotFoundError(BusinessRuleError):
+    """Raised when a requested event does not exist."""
+
+
 class NotRegisteredError(BusinessRuleError):
     """Raised when a user has no registration to cancel."""
 

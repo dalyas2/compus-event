@@ -11,6 +11,7 @@ from events.services.event_service import (
 )
 from events.services.exceptions import (
     CapacityBelowConfirmedError,
+    InvalidEventDataError,
     PermissionDeniedError,
 )
 from events.services.registration_service import register_for_event
@@ -79,3 +80,18 @@ class EventServiceTests(TestCase):
                 registration.status,
                 Registration.Status.CONFIRMED,
             )
+
+    def test_update_rejects_end_time_before_start_time(self):
+        organizer = make_organizer()
+        event = make_event(organizer)
+        original_start = event.start_time
+
+        with self.assertRaises(InvalidEventDataError):
+            update_event(
+                organizer,
+                event.pk,
+                start_time=event.end_time + timedelta(hours=1),
+            )
+
+        event.refresh_from_db()
+        self.assertEqual(event.start_time, original_start)

@@ -37,3 +37,16 @@ class EventForm(forms.ModelForm):
                 field.widget.attrs["class"] = "form-select"
             else:
                 field.widget.attrs["class"] = "form-control"
+
+    def clean(self):
+        cleaned_data = super().clean()
+        start_time = cleaned_data.get("start_time")
+        end_time = cleaned_data.get("end_time")
+        if start_time is not None and end_time is not None:
+            try:
+                invalid_range = end_time <= start_time
+            except TypeError:
+                invalid_range = True
+            if invalid_range:
+                self.add_error("end_time", "End time must be after start time.")
+        return cleaned_data

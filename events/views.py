@@ -7,7 +7,11 @@ from django.views.decorators.http import require_POST
 from accounts.models import User
 from events.forms import EventForm
 from events.permissions import role_required
-from events.services.exceptions import BusinessRuleError, PermissionDeniedError
+from events.services.exceptions import (
+    BusinessRuleError,
+    EventNotFoundError,
+    PermissionDeniedError,
+)
 from events.services.queries import (
     get_event_categories,
     get_event_detail_data,
@@ -47,8 +51,9 @@ def event_list(request):
 
 @login_required
 def event_detail(request, event_id):
-    context = get_event_detail_data(request.user, event_id)
-    if context is None:
+    try:
+        context = get_event_detail_data(request.user, event_id)
+    except EventNotFoundError:
         raise Http404
     return render(request, "events/event_detail.html", context)
 
@@ -80,6 +85,8 @@ def my_events(request):
 def register_for_event_view(request, event_id):
     try:
         register_for_event_service(request.user, event_id)
+    except EventNotFoundError:
+        raise Http404
     except BusinessRuleError as error:
         messages.error(request, str(error))
     else:
@@ -92,6 +99,8 @@ def register_for_event_view(request, event_id):
 def cancel_registration_view(request, event_id):
     try:
         cancel_registration_service(request.user, event_id)
+    except EventNotFoundError:
+        raise Http404
     except BusinessRuleError as error:
         messages.error(request, str(error))
     else:
@@ -117,6 +126,8 @@ def create_event_view(request):
 def edit_event_view(request, event_id):
     try:
         event = get_organizer_event(request.user, event_id)
+    except EventNotFoundError:
+        raise Http404
     except PermissionDeniedError as error:
         return HttpResponseForbidden(str(error))
 
@@ -128,6 +139,8 @@ def edit_event_view(request, event_id):
                 event_id,
                 **form.cleaned_data,
             )
+        except EventNotFoundError:
+            raise Http404
         except PermissionDeniedError as error:
             return HttpResponseForbidden(str(error))
         except BusinessRuleError as error:
@@ -147,6 +160,8 @@ def edit_event_view(request, event_id):
 def cancel_event_view(request, event_id):
     try:
         cancel_event_service(request.user, event_id)
+    except EventNotFoundError:
+        raise Http404
     except PermissionDeniedError as error:
         return HttpResponseForbidden(str(error))
     except BusinessRuleError as error:
@@ -160,6 +175,8 @@ def cancel_event_view(request, event_id):
 def attendees_view(request, event_id):
     try:
         confirmed, waitlisted = get_attendees(request.user, event_id)
+    except EventNotFoundError:
+        raise Http404
     except PermissionDeniedError as error:
         return HttpResponseForbidden(str(error))
     return render(

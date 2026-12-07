@@ -3,7 +3,7 @@ from django.utils import timezone
 
 from accounts.models import User
 from events.models import Event, Registration
-from events.services.exceptions import PermissionDeniedError
+from events.services.exceptions import EventNotFoundError, PermissionDeniedError
 from events.services.registration_service import get_registration_state
 
 
@@ -40,9 +40,10 @@ def get_event_categories():
 
 def get_event_detail_data(user, event_id):
     """Prepare event and registration-state display data, including R7 cancellations."""
-    event = Event.objects.filter(pk=event_id).first()
-    if event is None:
-        return None
+    try:
+        event = Event.objects.get(pk=event_id)
+    except Event.DoesNotExist as error:
+        raise EventNotFoundError("Event not found.") from error
 
     registration_state = get_registration_state(user, event)
     action = (
@@ -85,7 +86,10 @@ def get_organizer_event(organizer, event_id):
     if getattr(organizer, "role", None) != User.Role.ORGANIZER:
         raise PermissionDeniedError("Only organizers may manage events.")
 
-    event = Event.objects.get(pk=event_id)
+    try:
+        event = Event.objects.get(pk=event_id)
+    except Event.DoesNotExist as error:
+        raise EventNotFoundError("Event not found.") from error
     if event.organizer_id != organizer.pk:
         raise PermissionDeniedError("You may only manage your own events.")
     return event
@@ -96,7 +100,10 @@ def get_attendees(organizer, event_id):
     if getattr(organizer, "role", None) != User.Role.ORGANIZER:
         raise PermissionDeniedError("Only organizers may view event attendees.")
 
-    event = Event.objects.get(pk=event_id)
+    try:
+        event = Event.objects.get(pk=event_id)
+    except Event.DoesNotExist as error:
+        raise EventNotFoundError("Event not found.") from error
     if event.organizer_id != organizer.pk:
         raise PermissionDeniedError("You may only view attendees for your own events.")
 

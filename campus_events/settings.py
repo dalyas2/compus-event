@@ -83,10 +83,6 @@ if database_url:
             disable_server_side_cursors=True,
         )
     }
-    DATABASES["default"].setdefault("OPTIONS", {}).setdefault(
-        "sslmode",
-        "require",
-    )
 else:
     DATABASES = {
         "default": {

@@ -79,6 +79,75 @@ class EventViewTests(TestCase):
         )
         self.assertContains(detail_response, "Waitlisted #1")
 
+    def test_student_duplicate_registration_shows_error_without_duplicate_row(self):
+        event = make_event(make_organizer())
+        student = make_student()
+        self.client.force_login(student)
+        register_url = reverse(
+            "register_for_event",
+            kwargs={"event_id": event.pk},
+        )
+
+        first_response = self.client.post(register_url)
+        second_response = self.client.post(register_url, follow=True)
+
+        self.assertRedirects(
+            first_response,
+            reverse("event_detail", kwargs={"event_id": event.pk}),
+        )
+        self.assertContains(
+            second_response,
+            "You already have a registration for this event.",
+        )
+        self.assertEqual(
+            Registration.objects.filter(user=student, event=event).count(),
+            1,
+        )
+
+    def test_unknown_event_id_returns_404_for_event_actions_and_organizer_pages(self):
+        event_id = 99999999
+        student = make_student()
+        self.client.force_login(student)
+        registration_urls = (
+            reverse("register_for_event", kwargs={"event_id": event_id}),
+            reverse("cancel_registration", kwargs={"event_id": event_id}),
+        )
+        for url in registration_urls:
+            with self.subTest(url=url):
+                self.assertEqual(self.client.post(url).status_code, 404)
+
+        organizer = make_organizer()
+        self.client.force_login(organizer)
+        organizer_urls = (
+            (reverse("edit_event", kwargs={"event_id": event_id}), "get"),
+            (reverse("event_attendees", kwargs={"event_id": event_id}), "get"),
+            (reverse("cancel_event", kwargs={"event_id": event_id}), "post"),
+        )
+        for url, method in organizer_urls:
+            with self.subTest(url=url):
+                response = getattr(self.client, method)(url)
+                self.assertEqual(response.status_code, 404)
+
+    def test_event_form_rejects_end_time_before_start_time(self):
+        organizer = make_organizer()
+        self.client.force_login(organizer)
+        start_time = timezone.localtime(
+            timezone.now() + timedelta(days=10),
+        ).replace(second=0, microsecond=0)
+
+        response = self.client.post(
+            reverse("create_event"),
+            valid_event_form_data(
+                start_time=start_time.strftime("%Y-%m-%dT%H:%M"),
+                end_time=(start_time - timedelta(hours=1)).strftime(
+                    "%Y-%m-%dT%H:%M",
+                ),
+            ),
+        )
+
+        self.assertContains(response, "End time must be after start time.")
+        self.assertFalse(Event.objects.filter(title="Organizer event").exists())
+
     def test_search_filters_by_title(self):
         organizer = make_organizer()
         matching = make_event(organizer, title="Quantum Lecture")

@@ -72,8 +72,10 @@ class AdminPanelTests(TestCase):
 
         set_user_role(user, User.Role.ADMIN)
         self.assertTrue(user.is_staff)
+        self.assertTrue(user.is_superuser)
         set_user_role(user, User.Role.ORGANIZER)
         self.assertFalse(user.is_staff)
+        self.assertFalse(user.is_superuser)
 
     def test_grant_organizer_action_allows_user_to_create_event(self):
         admin_user = User.objects.create_superuser(

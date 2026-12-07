@@ -8,6 +8,7 @@ def set_user_role(user, role):
 
     user.role = role
     user.is_staff = role == User.Role.ADMIN
+    user.is_superuser = role == User.Role.ADMIN
     user.save()
     return user
 

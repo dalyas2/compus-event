@@ -6,6 +6,7 @@ from events.models import Event, Registration
 from events.services.exceptions import (
     CapacityBelowConfirmedError,
     EventCancelledError,
+    EventNotFoundError,
     InvalidEventDataError,
     PermissionDeniedError,
 )
@@ -71,7 +72,10 @@ def update_event(organizer, event_id, **data):
     _require_organizer(organizer)
 
     with transaction.atomic():
-        event = Event.objects.select_for_update().get(pk=event_id)
+        try:
+            event = Event.objects.select_for_update().get(pk=event_id)
+        except Event.DoesNotExist as error:
+            raise EventNotFoundError("Event not found.") from error
         _require_event_owner(organizer, event)
         if event.is_cancelled:
             raise EventCancelledError("Cancelled events cannot be edited.")
@@ -80,6 +84,17 @@ def update_event(organizer, event_id, **data):
             raise InvalidEventDataError(
                 "Only event details and capacity may be updated."
             )
+
+        start_time = data.get("start_time", event.start_time)
+        end_time = data.get("end_time", event.end_time)
+        try:
+            valid_times = end_time > start_time
+        except TypeError as error:
+            raise InvalidEventDataError(
+                "Event dates are invalid."
+            ) from error
+        if not valid_times:
+            raise InvalidEventDataError("End time must follow start time.")
 
         old_capacity = event.capacity
         new_capacity = data.get("capacity", old_capacity)
@@ -110,7 +125,10 @@ def cancel_event(organizer, event_id):
     _require_organizer(organizer)
 
     with transaction.atomic():
-        event = Event.objects.select_for_update().get(pk=event_id)
+        try:
+            event = Event.objects.select_for_update().get(pk=event_id)
+        except Event.DoesNotExist as error:
+            raise EventNotFoundError("Event not found.") from error
         _require_event_owner(organizer, event)
         if event.is_cancelled:
             raise EventCancelledError("This event is already cancelled.")

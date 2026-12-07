@@ -9,6 +9,7 @@ from events.models import Event, Registration
 from events.services.exceptions import (
     AlreadyRegisteredError,
     EventCancelledError,
+    EventNotFoundError,
     EventStartedError,
     NotRegisteredError,
     PermissionDeniedError,
@@ -56,7 +57,10 @@ def _require_student(user):
 def register_for_event(user, event_id):
     """Enforce student access and R1, R2, R4, and R5 while registering."""
     with transaction.atomic():
-        event = Event.objects.select_for_update().get(pk=event_id)
+        try:
+            event = Event.objects.select_for_update().get(pk=event_id)
+        except Event.DoesNotExist as error:
+            raise EventNotFoundError("Event not found.") from error
         _require_student(user)
 
         if event.is_cancelled:
@@ -98,7 +102,10 @@ def promote_from_waitlist(event):
 def cancel_registration(user, event_id):
     """Enforce R3 and R5 when a student cancels a registration."""
     with transaction.atomic():
-        event = Event.objects.select_for_update().get(pk=event_id)
+        try:
+            event = Event.objects.select_for_update().get(pk=event_id)
+        except Event.DoesNotExist as error:
+            raise EventNotFoundError("Event not found.") from error
         _require_student(user)
 
         if event.is_cancelled:
