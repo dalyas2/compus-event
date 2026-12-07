@@ -14,10 +14,11 @@ def set_user_role(user, role):
 
 
 def grant_organizer_role(users):
-    """Grant the Organizer role to selected students and keep staff status aligned."""
+    """Grant the Organizer role to selected students and clear pending requests."""
     students = users.filter(role=User.Role.STUDENT)
     updated_count = 0
     for student in students.iterator():
+        student.organizer_requested = False
         set_user_role(student, User.Role.ORGANIZER)
         updated_count += 1
     return updated_count

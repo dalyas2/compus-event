@@ -27,19 +27,39 @@ class AuthenticationTests(TestCase):
     def test_sign_up_ignores_submitted_role(self):
         self.assertNotIn("role", SignUpForm.base_fields)
 
-        self.client.post(
+        for role in (User.Role.ADMIN, User.Role.ORGANIZER):
+            with self.subTest(role=role):
+                username = f"rolehacker_{role.lower()}"
+                self.client.post(
+                    reverse("signup"),
+                    {
+                        "username": username,
+                        "email": f"{username}@example.com",
+                        "password1": "A-unique-password-123!",
+                        "password2": "A-unique-password-123!",
+                        "role": role,
+                    },
+                )
+
+                user = User.objects.get(username=username)
+                self.assertEqual(user.role, User.Role.STUDENT)
+
+    def test_sign_up_checkbox_requests_organizer_access_but_keeps_student_role(self):
+        response = self.client.post(
             reverse("signup"),
             {
-                "username": "rolehacker",
-                "email": "rolehacker@example.com",
+                "username": "faculty_request",
+                "email": "faculty-request@example.com",
                 "password1": "A-unique-password-123!",
                 "password2": "A-unique-password-123!",
-                "role": User.Role.ADMIN,
+                "organizer_requested": "on",
             },
         )
 
-        user = User.objects.get(username="rolehacker")
+        self.assertRedirects(response, reverse("login"))
+        user = User.objects.get(username="faculty_request")
         self.assertEqual(user.role, User.Role.STUDENT)
+        self.assertTrue(user.organizer_requested)
 
     def test_login_redirects_to_event_list(self):
         User.objects.create_user(

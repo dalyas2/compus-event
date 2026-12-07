@@ -40,5 +40,6 @@ class User(AbstractUser):
         blank=False,
         null=False,
     )
+    organizer_requested = models.BooleanField(default=False)
 
     objects = UserManager()

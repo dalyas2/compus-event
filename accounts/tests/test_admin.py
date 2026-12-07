@@ -88,6 +88,7 @@ class AdminPanelTests(TestCase):
             email="student@example.com",
             password="test-password",
             role=User.Role.STUDENT,
+            organizer_requested=True,
         )
         existing_organizer = User.objects.create_user(
             username="existing_organizer",
@@ -109,6 +110,7 @@ class AdminPanelTests(TestCase):
         existing_organizer.refresh_from_db()
         self.assertEqual(student.role, User.Role.ORGANIZER)
         self.assertFalse(student.is_staff)
+        self.assertFalse(student.organizer_requested)
         self.assertEqual(existing_organizer.role, User.Role.ORGANIZER)
 
         self.client.force_login(student)

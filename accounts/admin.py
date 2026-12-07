@@ -16,8 +16,8 @@ def grant_organizer_role_action(modeladmin, request, queryset):
 
 @admin.register(User)
 class CampusUserAdmin(UserAdmin):
-    list_display = ("username", "email", "role", "is_active")
-    list_filter = ("role",)
+    list_display = ("username", "email", "role", "organizer_requested", "is_active")
+    list_filter = ("role", "organizer_requested")
     search_fields = ("username", "email")
     actions = (grant_organizer_role_action,)
     fieldsets = (
