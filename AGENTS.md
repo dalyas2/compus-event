@@ -90,8 +90,7 @@ Cancelling a registration deletes it (or marks it cancelled) and runs R3.
 
 - Student: list/search/filter events, register, cancel own registration, see own
   registrations and waitlist position.
-- Organizer: everything above is not needed; can create events, edit/cancel
-  ONLY events they own, see attendee list and waiting list (in order) of their own events.
+- Organizer: create events, edit/cancel ONLY events they own, see attendee list and waiting list (in order) of their own events.
 - Admin: manage users, grant the Organizer role, access Django admin panel.
 - Hiding a button in a template is NOT access control. Every view must check the
   role and ownership on the server and return 403/404 when not allowed.

@@ -122,7 +122,7 @@
 ```powershell
 git clone https://github.com/dalyas2/compus-event.git
 cd compus-event
-py -3.11 -m venv .venv
+python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt
 Copy-Item .env.example .env
@@ -193,7 +193,7 @@ python manage.py test
 3. فرمان ساخت را در Render روی این مقدار قرار دهید:
 
    ```sh
-   pip install -r requirements.txt && python manage.py collectstatic --noinput && python manage.py migrate --noinput
+   pip install -r requirements.txt && python manage.py collectstatic --noinput && python manage.py migrate --noinput && python manage.py seed_demo
    ```
 
 4. فرمان شروع سرویس:
@@ -216,10 +216,13 @@ python manage.py test
 
 ## استفاده از هوش مصنوعی
 
-`AGENTS.md` دستورالعمل‌های معماری و لایه‌بندی برای عامل کدنویسی را ثبت می‌کند. فایل `PROMPTS.md` برای ثبت promptها در نظر گرفته شده است، اما در مخزن فعلی وجود ندارد: [TODO: وضعیت PROMPTS.md را مشخص کنید و در صورت نیاز آن را اضافه کنید.]
+- ابزارهای هوش مصنوعی استفاده‌شده: GitHub Copilot (حالت Agent در VS Code) برای تولید و تغییر کد؛ Claude (در گفت‌وگو) برای برنامه‌ریزی مراحل، نوشتن پیش‌نویس `AGENTS.md` و پرامپت‌ها، و بازبینی کد تولیدشده.
+- بخش‌های تولیدشده یا اصلاح‌شده با هوش مصنوعی: بخش عمده‌ی کد برنامه (مدل‌ها، سرویس‌ها، ویوها، قالب‌ها و تست‌ها) توسط Copilot تولید شد. بعد از بازبینی، این اشکال‌ها پیدا و اصلاح شدند: [dj_database_url import نشده بود و DEBUG از .env خوانده نمی‌شد
 
-- ابزارهای هوش مصنوعی استفاده‌شده: [TODO: ابزارهای استفاده‌شده را خودتان دقیق تکمیل کنید.]
-- بخش‌های تولیدشده یا اصلاح‌شده با هوش مصنوعی: [TODO: بخش‌های مربوط را خودتان دقیق تکمیل کنید.]
+* sslmode=require اجباری بود و CI را قرمز می‌کرد
+* AGENTS.md در پوشه‌ی events/ بود و باید در ریشه می‌بود
+* نوار بالا لینک My Events و Create event نداشت
+* آدرس ناموجود به‌جای 404 خطای 500 می‌داد].
 
 ## نکات و محدودیت‌ها
 
