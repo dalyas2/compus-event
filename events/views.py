@@ -1,6 +1,6 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.http import Http404, HttpResponseForbidden
+from django.http import Http404
 from django.shortcuts import redirect, render
 from django.views.decorators.http import require_POST
 
@@ -129,7 +129,12 @@ def edit_event_view(request, event_id):
     except EventNotFoundError:
         raise Http404
     except PermissionDeniedError as error:
-        return HttpResponseForbidden(str(error))
+        return render(
+            request,
+            "403.html",
+            {"error_message": str(error)},
+            status=403,
+        )
 
     form = EventForm(request.POST or None, instance=event)
     if request.method == "POST" and form.is_valid():
@@ -142,7 +147,12 @@ def edit_event_view(request, event_id):
         except EventNotFoundError:
             raise Http404
         except PermissionDeniedError as error:
-            return HttpResponseForbidden(str(error))
+            return render(
+                request,
+                "403.html",
+                {"error_message": str(error)},
+                status=403,
+            )
         except BusinessRuleError as error:
             form.add_error(None, str(error))
         else:
@@ -163,7 +173,12 @@ def cancel_event_view(request, event_id):
     except EventNotFoundError:
         raise Http404
     except PermissionDeniedError as error:
-        return HttpResponseForbidden(str(error))
+        return render(
+            request,
+            "403.html",
+            {"error_message": str(error)},
+            status=403,
+        )
     except BusinessRuleError as error:
         messages.error(request, str(error))
     else:
@@ -174,11 +189,19 @@ def cancel_event_view(request, event_id):
 @role_required(User.Role.ORGANIZER)
 def attendees_view(request, event_id):
     try:
-        event, confirmed, waitlisted = get_attendees(request.user, event_id)
+        event, confirmed, waitlisted, confirmed_count, waitlist_count = get_attendees(
+            request.user,
+            event_id,
+        )
     except EventNotFoundError:
         raise Http404
     except PermissionDeniedError as error:
-        return HttpResponseForbidden(str(error))
+        return render(
+            request,
+            "403.html",
+            {"error_message": str(error)},
+            status=403,
+        )
     return render(
         request,
         "events/attendees.html",
@@ -186,6 +209,8 @@ def attendees_view(request, event_id):
             "event": event,
             "confirmed_attendees": confirmed,
             "waitlisted_attendees": waitlisted,
+            "confirmed_count": confirmed_count,
+            "waitlist_count": waitlist_count,
             "event_id": event_id,
         },
     )

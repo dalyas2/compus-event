@@ -2,21 +2,32 @@
 
 {% block title %}Events | Campus Events{% endblock %}
 
-{% block content %}
-  <h1 class="h2 mb-4">Upcoming events</h1>
+{% block page_title %}
+  <div class="events-hero">
+    <p class="eyebrow mb-2">Campus calendar</p>
+    <h1 class="page-heading">Upcoming events</h1>
+    <p class="page-subtitle">Find your next idea, connection, or campus experience.</p>
+  </div>
+{% endblock %}
 
-  <form method="get" class="row g-2 align-items-end mb-4">
-    <div class="col-12 col-md-6">
+{% block content %}
+  <form method="get" class="event-filter mb-4 mb-lg-5">
+    <div class="event-filter__search">
       <label class="form-label" for="event-search">Search by title</label>
-      <input
-        class="form-control"
-        id="event-search"
-        name="search"
-        type="search"
-        value="{{ search }}"
-        placeholder="Search events">
+      <div class="input-group">
+        <span class="input-group-text" aria-hidden="true">
+          <i class="bi bi-search"></i>
+        </span>
+        <input
+          class="form-control"
+          id="event-search"
+          name="search"
+          type="search"
+          value="{{ search }}"
+          placeholder="Search events">
+      </div>
     </div>
-    <div class="col-12 col-md-4">
+    <div class="event-filter__category">
       <label class="form-label" for="event-category">Category</label>
       <select class="form-select" id="event-category" name="category">
         <option value="">All categories</option>
@@ -25,37 +36,70 @@
         {% endfor %}
       </select>
     </div>
-    <div class="col-12 col-md-2 d-grid">
-      <button class="btn btn-primary" type="submit">Search</button>
-    </div>
+    <button class="btn btn-primary event-filter__submit" type="submit">
+      <i class="bi bi-search me-2" aria-hidden="true"></i>Search
+    </button>
   </form>
 
-  <div class="row g-3">
+  <div class="row g-3 g-lg-4">
     {% for event in events %}
-      <div class="col-12 col-md-6 col-lg-4">
-        <article class="card h-100">
+      <div class="col-12 col-md-6 col-xl-4">
+        <article class="card event-card h-100">
           <div class="card-body d-flex flex-column">
-            <h2 class="h5 card-title">
-              <a class="text-decoration-none" href="{% url 'event_detail' event_id=event.pk %}">
+            <div class="mb-3">
+              <span class="category-badge {{ event.category_css_class }}">
+                <i class="bi {{ event.category_icon }}" aria-hidden="true"></i>
+                {{ event.get_category_display }}
+              </span>
+            </div>
+            <h2 class="h5 card-title event-card__title">
+              <a href="{% url 'event_detail' event_id=event.pk %}">
                 {{ event.title }}
               </a>
             </h2>
-            <p class="text-muted mb-2">{{ event.get_category_display }}</p>
-            <p class="mb-1">{{ event.start_time|date:"M j, Y, P" }}</p>
-            <p class="mb-3">{{ event.location }}</p>
-            <p class="mt-auto mb-0">
-              {% if event.is_full %}
-                <span class="badge text-bg-secondary">Full</span>
-              {% else %}
-                {{ event.remaining_capacity }} spots remaining
-              {% endif %}
-            </p>
+            <div class="event-card__details">
+              <p>
+                <i class="bi bi-calendar3" aria-hidden="true"></i>
+                <span>{{ event.start_time|date:"M j, Y, P" }}</span>
+              </p>
+              <p>
+                <i class="bi bi-geo-alt" aria-hidden="true"></i>
+                <span>{{ event.location }}</span>
+              </p>
+            </div>
+            <div class="event-capacity mt-auto">
+              <div class="event-capacity__meta">
+                <span class="event-capacity__label">Availability</span>
+                {% if event.is_full %}
+                  <span class="status-badge status-full">Full</span>
+                {% else %}
+                  <span class="spots-remaining">{{ event.remaining_capacity }} spots remaining</span>
+                {% endif %}
+              </div>
+              <div
+                class="progress event-capacity__track"
+                role="progressbar"
+                aria-label="Capacity used"
+                aria-valuenow="{{ event.capacity_percentage|floatformat:0 }}"
+                aria-valuemin="0"
+                aria-valuemax="100">
+                <div
+                  class="progress-bar"
+                  style="width: {{ event.capacity_percentage|floatformat:0 }}%"></div>
+              </div>
+            </div>
           </div>
         </article>
       </div>
     {% empty %}
       <div class="col-12">
-        <p class="text-muted">No upcoming events match your search.</p>
+        <div class="empty-state">
+          <span class="empty-state__icon" aria-hidden="true">
+            <i class="bi bi-calendar2-x"></i>
+          </span>
+          <h2 class="h5">No events found</h2>
+          <p>No upcoming events match your search.</p>
+        </div>
       </div>
     {% endfor %}
   </div>

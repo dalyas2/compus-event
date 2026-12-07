@@ -3,10 +3,16 @@
 {% block title %}Login | Campus Events{% endblock %}
 
 {% block content %}
-  <div class="row justify-content-center">
-    <div class="col-12 col-md-8 col-lg-6">
-      <h1 class="h2 mb-4">Login</h1>
-      <form method="post">
+  <div class="auth-layout">
+    <section class="auth-card" aria-labelledby="auth-title">
+      <div class="auth-brand" aria-hidden="true">
+        <span class="site-brand__icon"><i class="bi bi-calendar2-event-fill"></i></span>
+        <span>Campus Events</span>
+      </div>
+      <h1 class="auth-title" id="auth-title">Login</h1>
+      <p class="auth-intro">Welcome back. Sign in to explore campus events.</p>
+
+      <form method="post" class="auth-form">
         {% csrf_token %}
         {% if form.non_field_errors %}
           <div class="alert alert-danger" role="alert">
@@ -25,8 +31,11 @@
         {% if next %}
           <input type="hidden" name="next" value="{{ next }}">
         {% endif %}
-        <button class="btn btn-primary" type="submit">Login</button>
+        <button class="btn btn-primary w-100" type="submit">Login</button>
       </form>
-    </div>
+      <p class="auth-switch mb-0">
+        Need an account? <a href="{% url 'signup' %}">Sign up</a>
+      </p>
+    </section>
   </div>
 {% endblock %}

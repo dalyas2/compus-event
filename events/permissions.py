@@ -2,7 +2,7 @@ from functools import wraps
 
 from django.conf import settings
 from django.contrib.auth.views import redirect_to_login
-from django.http import HttpResponseForbidden
+from django.shortcuts import render
 
 
 def role_required(*roles):
@@ -16,8 +16,15 @@ def role_required(*roles):
                     login_url=settings.LOGIN_URL,
                 )
             if getattr(request.user, "role", None) not in roles:
-                return HttpResponseForbidden(
-                    "You do not have permission to access this page."
+                return render(
+                    request,
+                    "403.html",
+                    {
+                        "error_message": (
+                            "You do not have permission to access this page."
+                        ),
+                    },
+                    status=403,
                 )
             return view_func(request, *args, **kwargs)
 

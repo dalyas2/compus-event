@@ -1,10 +1,58 @@
-from django.db.models import BooleanField, Case, Count, F, Q, Value, When
+from django.db.models import (
+    BooleanField,
+    Case,
+    CharField,
+    Count,
+    ExpressionWrapper,
+    F,
+    FloatField,
+    Q,
+    Value,
+    When,
+)
 from django.utils import timezone
 
 from accounts.models import User
 from events.models import Event, Registration
 from events.services.exceptions import EventNotFoundError, PermissionDeniedError
 from events.services.registration_service import get_registration_state
+
+
+def _capacity_percentage_expression():
+    return ExpressionWrapper(
+        Value(100.0) * F("confirmed_count") / F("capacity"),
+        output_field=FloatField(),
+    )
+
+
+def _category_display_annotations():
+    return {
+        "category_css_class": Case(
+            When(category=Event.Category.WORKSHOP, then=Value("category-workshop")),
+            When(category=Event.Category.SEMINAR, then=Value("category-seminar")),
+            When(
+                category=Event.Category.COMPETITION,
+                then=Value("category-competition"),
+            ),
+            When(
+                category=Event.Category.SCIENTIFIC_VISIT,
+                then=Value("category-visit"),
+            ),
+            default=Value("category-other"),
+            output_field=CharField(),
+        ),
+        "category_icon": Case(
+            When(category=Event.Category.WORKSHOP, then=Value("bi-tools")),
+            When(category=Event.Category.SEMINAR, then=Value("bi-mic-fill")),
+            When(category=Event.Category.COMPETITION, then=Value("bi-trophy-fill")),
+            When(
+                category=Event.Category.SCIENTIFIC_VISIT,
+                then=Value("bi-bus-front-fill"),
+            ),
+            default=Value("bi-calendar2-event-fill"),
+            output_field=CharField(),
+        ),
+    }
 
 
 def list_upcoming_events(search=None, category=None):
@@ -25,6 +73,8 @@ def list_upcoming_events(search=None, category=None):
             default=Value(False),
             output_field=BooleanField(),
         ),
+        capacity_percentage=_capacity_percentage_expression(),
+        **_category_display_annotations(),
     )
     if search:
         events = events.filter(title__icontains=search)
@@ -48,6 +98,9 @@ def get_event_detail_data(user, event_id):
             ),
         ).annotate(
             remaining_capacity=F("capacity") - F("confirmed_count"),
+        ).annotate(
+            capacity_percentage=_capacity_percentage_expression(),
+            **_category_display_annotations(),
         ).select_related("organizer").get(pk=event_id)
     except Event.DoesNotExist as error:
         raise EventNotFoundError("Event not found.") from error
@@ -92,6 +145,8 @@ def get_organizer_events(organizer):
             "registrations",
             filter=Q(registrations__status=Registration.Status.WAITLISTED),
         ),
+    ).annotate(
+        capacity_percentage=_capacity_percentage_expression(),
     ).order_by("-start_time")
 
 
@@ -128,4 +183,12 @@ def get_attendees(organizer, event_id):
     waitlisted = registrations.filter(
         status=Registration.Status.WAITLISTED,
     ).order_by("created_at", "id")
-    return event, list(confirmed), list(waitlisted)
+    confirmed_attendees = list(confirmed)
+    waitlisted_attendees = list(waitlisted)
+    return (
+        event,
+        confirmed_attendees,
+        waitlisted_attendees,
+        len(confirmed_attendees),
+        len(waitlisted_attendees),
+    )

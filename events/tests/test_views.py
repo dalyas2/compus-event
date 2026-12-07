@@ -1,6 +1,6 @@
 from datetime import timedelta
 
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
@@ -105,6 +105,7 @@ class EventViewTests(TestCase):
             1,
         )
 
+    @override_settings(DEBUG=False)
     def test_unknown_event_id_returns_404_for_event_actions_and_organizer_pages(self):
         event_id = 99999999
         student = make_student()
@@ -116,6 +117,15 @@ class EventViewTests(TestCase):
         for url in registration_urls:
             with self.subTest(url=url):
                 self.assertEqual(self.client.post(url).status_code, 404)
+
+        event_detail_response = self.client.get(
+            reverse("event_detail", kwargs={"event_id": event_id}),
+        )
+        self.assertContains(
+            event_detail_response,
+            "We couldn't find that page",
+            status_code=404,
+        )
 
         organizer = make_organizer()
         self.client.force_login(organizer)
@@ -213,6 +223,7 @@ class EventViewTests(TestCase):
         response = self.client.get(reverse("create_event"))
 
         self.assertEqual(response.status_code, 403)
+        self.assertContains(response, "Access denied", status_code=403)
 
     def test_organizer_cannot_open_another_organizers_edit_or_attendees_pages(self):
         owner = make_organizer()
@@ -357,7 +368,7 @@ class EventViewTests(TestCase):
         self.assertContains(student_response, "Remaining capacity")
         self.assertContains(
             student_response,
-            '<dd class="col-sm-9">2</dd>',
+            '<strong class="registration-capacity__remaining">2 spots remaining</strong>',
             html=True,
         )
         self.assertContains(student_response, "Registration status")

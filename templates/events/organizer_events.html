@@ -3,42 +3,66 @@
 {% block title %}My Events | Campus Events{% endblock %}
 
 {% block content %}
-  <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 mb-4">
-    <h1 class="h2 mb-0">My Events</h1>
-    <a class="btn btn-primary" href="{% url 'create_event' %}">Create event</a>
-  </div>
+  <header class="section-heading">
+    <div>
+      <p class="eyebrow mb-2">Organizer dashboard</p>
+      <h1 class="page-heading">My Events</h1>
+    </div>
+    <a class="btn btn-primary" href="{% url 'create_event' %}">
+      <i class="bi bi-plus-lg me-2" aria-hidden="true"></i>Create event
+    </a>
+  </header>
 
-  <div class="list-group">
+  <div class="organizer-events-grid">
     {% for event in events %}
-      <section class="list-group-item">
-        <div class="d-flex flex-column flex-md-row justify-content-between gap-3">
+      <article class="organizer-event-card">
+        <div class="organizer-event-card__header">
           <div>
-            <h2 class="h5 mb-1">
-              <a class="text-decoration-none" href="{% url 'event_detail' event_id=event.pk %}">
-                {{ event.title }}
-              </a>
+            <h2>
+              <a href="{% url 'event_detail' event_id=event.pk %}">{{ event.title }}</a>
             </h2>
-            <p class="mb-2">
-              {{ event.confirmed_count }} / {{ event.capacity }} confirmed
-              <span class="mx-1">·</span>
-              {{ event.waitlist_count }} waitlisted
-              {% if event.is_cancelled %}
-                <span class="badge text-bg-danger ms-1">Cancelled</span>
-              {% endif %}
+            <p class="organizer-event-card__date">
+              <i class="bi bi-calendar3" aria-hidden="true"></i>
+              {{ event.start_time|date:"M j, Y, P" }}
             </p>
           </div>
-          <div class="d-flex flex-wrap gap-2 align-items-start">
-            <a class="btn btn-sm btn-outline-primary" href="{% url 'edit_event' event_id=event.pk %}">
-              Edit
-            </a>
-            <a class="btn btn-sm btn-outline-secondary" href="{% url 'event_attendees' event_id=event.pk %}">
-              Attendees
-            </a>
+          {% if event.is_cancelled %}
+            <span class="status-badge status-cancelled">Cancelled</span>
+          {% endif %}
+        </div>
+
+        <div class="organizer-event-capacity">
+          <div class="organizer-event-capacity__meta">
+            <span>{{ event.confirmed_count }} / {{ event.capacity }} confirmed</span>
+            <span>{{ event.waitlist_count }} waitlisted</span>
+          </div>
+          <div
+            class="progress event-capacity__track"
+            role="progressbar"
+            aria-label="Capacity used"
+            aria-valuenow="{{ event.capacity_percentage|floatformat:0 }}"
+            aria-valuemin="0"
+            aria-valuemax="100">
+            <div
+              class="progress-bar"
+              style="width: {{ event.capacity_percentage|floatformat:0 }}%"></div>
           </div>
         </div>
-      </section>
+
+        <div class="organizer-event-card__actions">
+          <a class="btn btn-outline-primary btn-sm" href="{% url 'edit_event' event_id=event.pk %}">Edit</a>
+          <a class="btn btn-outline-secondary btn-sm" href="{% url 'event_attendees' event_id=event.pk %}">Attendees</a>
+        </div>
+      </article>
     {% empty %}
-      <p class="text-muted">You have not created any events yet.</p>
+      <div class="empty-state organizer-events-empty">
+        <span class="empty-state__icon" aria-hidden="true">
+          <i class="bi bi-calendar2-plus"></i>
+        </span>
+        <h2 class="h5">No events created yet</h2>
+        <p>You have not created any events yet.</p>
+        <a class="btn btn-primary mt-3" href="{% url 'create_event' %}">Create event</a>
+      </div>
     {% endfor %}
   </div>
 {% endblock %}

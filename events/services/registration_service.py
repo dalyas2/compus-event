@@ -41,6 +41,16 @@ class RegistrationState:
         }
         return actions.get(self.state)
 
+    @property
+    def badge_class(self):
+        classes = {
+            "NOT_REGISTERED": "status-not-registered",
+            "CONFIRMED": "status-confirmed",
+            "WAITLISTED": "status-waitlisted",
+            "EVENT_CANCELLED": "status-cancelled",
+        }
+        return classes[self.state]
+
 
 def _confirmed_count(event):
     return Registration.objects.filter(

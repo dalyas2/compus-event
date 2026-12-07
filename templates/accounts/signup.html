@@ -3,10 +3,16 @@
 {% block title %}Sign up | Campus Events{% endblock %}
 
 {% block content %}
-  <div class="row justify-content-center">
-    <div class="col-12 col-md-8 col-lg-6">
-      <h1 class="h2 mb-4">Create an account</h1>
-      <form method="post">
+  <div class="auth-layout">
+    <section class="auth-card" aria-labelledby="auth-title">
+      <div class="auth-brand" aria-hidden="true">
+        <span class="site-brand__icon"><i class="bi bi-calendar2-event-fill"></i></span>
+        <span>Campus Events</span>
+      </div>
+      <h1 class="auth-title" id="auth-title">Create an account</h1>
+      <p class="auth-intro">Join the campus community and find your next event.</p>
+
+      <form method="post" class="auth-form">
         {% csrf_token %}
         {% if form.non_field_errors %}
           <div class="alert alert-danger" role="alert">
@@ -17,16 +23,16 @@
           <div class="mb-3">
             <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
             {{ field }}
-            {% if field.help_text %}
-              <div class="form-text">{{ field.help_text }}</div>
-            {% endif %}
             {% for error in field.errors %}
               <div class="invalid-feedback d-block">{{ error }}</div>
             {% endfor %}
           </div>
         {% endfor %}
-        <button class="btn btn-primary" type="submit">Sign up</button>
+        <button class="btn btn-primary w-100" type="submit">Sign up</button>
       </form>
-    </div>
+      <p class="auth-switch mb-0">
+        Already registered? <a href="{% url 'login' %}">Log in</a>
+      </p>
+    </section>
   </div>
 {% endblock %}

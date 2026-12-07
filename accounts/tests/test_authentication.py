@@ -101,7 +101,8 @@ class AuthenticationTests(TestCase):
         self.client.force_login(user)
         user_response = self.client.get(reverse("event_list"))
 
-        self.assertContains(user_response, "student (Student)")
+        self.assertContains(user_response, "student")
+        self.assertContains(user_response, 'class="badge role-badge">Student</span>')
         self.assertContains(user_response, 'method="post"')
         self.assertContains(user_response, reverse("logout"))
 

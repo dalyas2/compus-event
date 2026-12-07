@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+
+{% block title %}Page not found | Campus Events{% endblock %}
+
+{% block content %}
+  <section class="error-page" aria-labelledby="error-title">
+    <span class="error-page__icon" aria-hidden="true">
+      <i class="bi bi-compass"></i>
+    </span>
+    <p class="eyebrow mb-2">404 · Page not found</p>
+    <h1 class="page-heading" id="error-title">We couldn't find that page</h1>
+    <p class="error-page__message">The page may have moved or the link may be incorrect.</p>
+    <a class="btn btn-primary" href="{% url 'event_list' %}">Browse events</a>
+  </section>
+{% endblock %}
