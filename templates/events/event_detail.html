@@ -6,7 +6,7 @@
   <article>
     <h1 class="h2">{{ event.title }}</h1>
     <p><span class="badge text-bg-primary">{{ event.get_category_display }}</span></p>
-    <p>{{ event.description|linebreaks }}</p>
+    <div>{{ event.description|linebreaks }}</div>
 
     <dl class="row">
       <dt class="col-sm-3">Starts</dt>
@@ -23,23 +23,35 @@
 
       <dt class="col-sm-3">Capacity</dt>
       <dd class="col-sm-9">{{ event.capacity }}</dd>
+
+      <dt class="col-sm-3">Remaining capacity</dt>
+      <dd class="col-sm-9">{{ event.remaining_capacity }}</dd>
     </dl>
 
-    <p>
-      Registration status:
-      <span class="badge text-bg-secondary">{{ registration_state.display_label }}</span>
-    </p>
+    {% if show_registration_status %}
+      <p>
+        Registration status:
+        <span class="badge text-bg-secondary">{{ registration_state.display_label }}</span>
+      </p>
 
-    {% if registration_action == "register" %}
-      <form method="post" action="{% url 'register_for_event' event_id=event.pk %}">
-        {% csrf_token %}
-        <button class="btn btn-primary" type="submit">Register</button>
-      </form>
-    {% elif registration_action == "cancel" %}
-      <form method="post" action="{% url 'cancel_registration' event_id=event.pk %}">
-        {% csrf_token %}
-        <button class="btn btn-outline-danger" type="submit">Cancel registration</button>
-      </form>
+      {% if registration_action == "register" %}
+        <form method="post" action="{% url 'register_for_event' event_id=event.pk %}">
+          {% csrf_token %}
+          <button class="btn btn-primary" type="submit">Register</button>
+        </form>
+      {% elif registration_action == "cancel" %}
+        <form method="post" action="{% url 'cancel_registration' event_id=event.pk %}">
+          {% csrf_token %}
+          <button class="btn btn-outline-danger" type="submit">Cancel registration</button>
+        </form>
+      {% endif %}
+    {% endif %}
+
+    {% if can_manage_event %}
+      <div class="d-flex flex-wrap gap-2 mt-3">
+        <a class="btn btn-outline-primary" href="{% url 'edit_event' event_id=event.pk %}">Edit</a>
+        <a class="btn btn-outline-secondary" href="{% url 'event_attendees' event_id=event.pk %}">Attendees</a>
+      </div>
     {% endif %}
   </article>
 {% endblock %}

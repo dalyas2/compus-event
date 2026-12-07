@@ -99,6 +99,7 @@ class EventViewTests(TestCase):
             second_response,
             "You already have a registration for this event.",
         )
+        self.assertContains(second_response, "alert-danger")
         self.assertEqual(
             Registration.objects.filter(user=student, event=event).count(),
             1,
@@ -336,8 +337,67 @@ class EventViewTests(TestCase):
         )
 
         self.assertEqual(response.status_code, 200)
+        self.assertContains(response, event.title)
         self.assertLess(
             response.content.index(first_waitlisted.username.encode()),
             response.content.index(second_waitlisted.username.encode()),
         )
         self.assertContains(response, '<th scope="row">2</th>', html=True)
+
+    def test_event_detail_prepares_capacity_and_role_specific_controls(self):
+        organizer = make_organizer()
+        event = make_event(organizer, capacity=3)
+        student = make_student()
+        register_for_event(student, event.pk)
+
+        self.client.force_login(student)
+        student_response = self.client.get(
+            reverse("event_detail", kwargs={"event_id": event.pk}),
+        )
+        self.assertContains(student_response, "Remaining capacity")
+        self.assertContains(
+            student_response,
+            '<dd class="col-sm-9">2</dd>',
+            html=True,
+        )
+        self.assertContains(student_response, "Registration status")
+        self.assertNotContains(student_response, ">Attendees</a>")
+
+        self.client.force_login(organizer)
+        organizer_response = self.client.get(
+            reverse("event_detail", kwargs={"event_id": event.pk}),
+        )
+        self.assertContains(organizer_response, "Remaining capacity")
+        self.assertContains(organizer_response, ">Edit</a>")
+        self.assertContains(organizer_response, ">Attendees</a>")
+        self.assertNotContains(organizer_response, "Registration status")
+
+        self.client.force_login(make_organizer())
+        other_organizer_response = self.client.get(
+            reverse("event_detail", kwargs={"event_id": event.pk}),
+        )
+        self.assertNotContains(other_organizer_response, ">Edit</a>")
+        self.assertNotContains(other_organizer_response, ">Attendees</a>")
+
+    def test_organizer_events_are_ordered_by_start_time_descending(self):
+        organizer = make_organizer()
+        earlier = make_event(
+            organizer,
+            title="Earlier event",
+            start_time=timezone.now() + timedelta(days=3),
+            end_time=timezone.now() + timedelta(days=3, hours=1),
+        )
+        later = make_event(
+            organizer,
+            title="Later event",
+            start_time=timezone.now() + timedelta(days=5),
+            end_time=timezone.now() + timedelta(days=5, hours=1),
+        )
+        self.client.force_login(organizer)
+
+        response = self.client.get(reverse("my_events"))
+
+        self.assertLess(
+            response.content.index(later.title.encode()),
+            response.content.index(earlier.title.encode()),
+        )

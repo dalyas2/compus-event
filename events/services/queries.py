@@ -41,20 +41,34 @@ def get_event_categories():
 def get_event_detail_data(user, event_id):
     """Prepare event and registration-state display data, including R7 cancellations."""
     try:
-        event = Event.objects.get(pk=event_id)
+        event = Event.objects.annotate(
+            confirmed_count=Count(
+                "registrations",
+                filter=Q(registrations__status=Registration.Status.CONFIRMED),
+            ),
+        ).annotate(
+            remaining_capacity=F("capacity") - F("confirmed_count"),
+        ).select_related("organizer").get(pk=event_id)
     except Event.DoesNotExist as error:
         raise EventNotFoundError("Event not found.") from error
 
     registration_state = get_registration_state(user, event)
+    is_student = getattr(user, "role", None) == User.Role.STUDENT
+    can_manage_event = (
+        getattr(user, "role", None) == User.Role.ORGANIZER
+        and event.organizer_id == user.pk
+    )
     action = (
         registration_state.action
-        if getattr(user, "role", None) == User.Role.STUDENT
+        if is_student
         else None
     )
     return {
         "event": event,
         "registration_state": registration_state,
         "registration_action": action,
+        "show_registration_status": is_student,
+        "can_manage_event": can_manage_event,
     }
 
 
@@ -78,7 +92,7 @@ def get_organizer_events(organizer):
             "registrations",
             filter=Q(registrations__status=Registration.Status.WAITLISTED),
         ),
-    )
+    ).order_by("-start_time")
 
 
 def get_organizer_event(organizer, event_id):
@@ -114,4 +128,4 @@ def get_attendees(organizer, event_id):
     waitlisted = registrations.filter(
         status=Registration.Status.WAITLISTED,
     ).order_by("created_at", "id")
-    return list(confirmed), list(waitlisted)
+    return event, list(confirmed), list(waitlisted)

@@ -1,3 +1,4 @@
+from datetime import timedelta
 from io import StringIO
 
 from django.core.management import call_command
@@ -12,6 +13,7 @@ class SeedDemoCommandTests(TestCase):
     def test_command_is_idempotent_and_creates_expected_demo_data(self):
         output = StringIO()
         call_command("seed_demo", stdout=output)
+        before = timezone.now()
         call_command("seed_demo", stdout=StringIO())
         self.assertIn("admin_demo", output.getvalue())
         self.assertIn("demo12345", output.getvalue())
@@ -61,11 +63,23 @@ class SeedDemoCommandTests(TestCase):
         )
 
         started_event = Event.objects.get(title="Demo: Started Scientific Visit")
-        self.assertLessEqual(started_event.start_time, timezone.now())
+        self.assertLess(started_event.start_time, before)
+        self.assertTrue(
+            started_event.registrations.filter(
+                user__username="student_demo",
+            ).exists(),
+        )
 
         free_event = Event.objects.get(title="Demo: Open Seminar")
         self.assertGreaterEqual(free_event.capacity, 50)
         self.assertFalse(free_event.registrations.exists())
         for event in Event.objects.exclude(pk=started_event.pk):
             with self.subTest(event=event.title):
-                self.assertGreater(event.start_time, timezone.now())
+                self.assertGreaterEqual(
+                    event.start_time,
+                    before + timedelta(days=30) - timedelta(seconds=5),
+                )
+                self.assertLessEqual(
+                    event.start_time,
+                    before + timedelta(days=120) + timedelta(seconds=5),
+                )

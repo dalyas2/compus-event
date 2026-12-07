@@ -80,6 +80,18 @@ class AuthenticationTests(TestCase):
         guest_response = self.client.get(reverse("signup"))
         self.assertContains(guest_response, reverse("login"))
         self.assertContains(guest_response, reverse("signup"))
+        self.assertContains(guest_response, 'class="form-control"')
+
+        login_response = self.client.get(reverse("login"))
+        self.assertContains(login_response, 'class="form-control"')
+        self.assertNotContains(login_response, "form-text")
+
+    def test_signup_renders_field_errors_under_bootstrap_fields(self):
+        response = self.client.post(reverse("signup"), {})
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'class="form-control"')
+        self.assertContains(response, "invalid-feedback d-block")
 
         user = User.objects.create_user(
             username="student",

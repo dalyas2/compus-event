@@ -174,7 +174,7 @@ def cancel_event_view(request, event_id):
 @role_required(User.Role.ORGANIZER)
 def attendees_view(request, event_id):
     try:
-        confirmed, waitlisted = get_attendees(request.user, event_id)
+        event, confirmed, waitlisted = get_attendees(request.user, event_id)
     except EventNotFoundError:
         raise Http404
     except PermissionDeniedError as error:
@@ -183,6 +183,7 @@ def attendees_view(request, event_id):
         request,
         "events/attendees.html",
         {
+            "event": event,
             "confirmed_attendees": confirmed,
             "waitlisted_attendees": waitlisted,
             "event_id": event_id,
