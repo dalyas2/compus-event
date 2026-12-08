@@ -16,5 +16,5 @@ urlpatterns = [
         name="login",
     ),
     path("logout/", LogoutView.as_view(), name="logout"),
-    path("", RedirectView.as_view(pattern_name="event_list", permanent=False), name="home"),
+    path("", RedirectView.as_view(pattern_name="event_list", permanent=False)),
 ]

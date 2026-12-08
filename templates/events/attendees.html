@@ -1,46 +1,46 @@
 {% extends "base.html" %}
 
-{% block title %}Event attendees | Campus Events{% endblock %}
+{% block title %}شرکت‌کنندگان رویداد | رویدادهای دانشگاه{% endblock %}
 
 {% block content %}
   <header class="section-heading attendees-heading">
     <div>
-      <p class="eyebrow mb-2">Event overview</p>
-      <h1 class="page-heading">Attendees</h1>
+      <p class="eyebrow mb-2">نمای کلی رویداد</p>
+      <h1 class="page-heading">شرکت‌کنندگان</h1>
       <p class="page-subtitle">{{ event.title }}</p>
     </div>
     <a class="btn btn-outline-secondary" href="{% url 'event_detail' event_id=event.pk %}">
-      Back to event
+      بازگشت به رویداد
     </a>
   </header>
 
   <div class="attendees-grid">
     <section class="attendees-card" aria-labelledby="confirmed-heading">
       <div class="attendees-card__header">
-        <h2 id="confirmed-heading">Confirmed participants</h2>
-        <span class="count-badge">{{ confirmed_count }}</span>
+        <h2 id="confirmed-heading">شرکت‌کنندگان تأییدشده</h2>
+        <span class="count-badge"><bdi dir="ltr">{{ confirmed_count }}</bdi></span>
       </div>
       <div class="table-responsive">
         <table class="table attendees-table align-middle mb-0">
           <thead>
             <tr>
               <th scope="col">#</th>
-              <th scope="col">Username</th>
-              <th scope="col">Email</th>
+              <th scope="col">نام کاربری</th>
+              <th scope="col">رایانامه</th>
             </tr>
           </thead>
           <tbody>
             {% for registration in confirmed_attendees %}
               <tr>
                 <th scope="row">{{ forloop.counter }}</th>
-                <td>{{ registration.user.username }}</td>
-                <td>{{ registration.user.email }}</td>
+                <td><bdi dir="ltr">{{ registration.user.username }}</bdi></td>
+                <td><bdi dir="ltr">{{ registration.user.email }}</bdi></td>
               </tr>
             {% empty %}
               <tr>
                 <td colspan="3">
                   <span class="attendees-empty-row">
-                    <i class="bi bi-people" aria-hidden="true"></i>No confirmed participants.
+                    <i class="bi bi-people" aria-hidden="true"></i>شرکت‌کننده تأییدشده‌ای وجود ندارد.
                   </span>
                 </td>
               </tr>
@@ -52,30 +52,30 @@
 
     <section class="attendees-card" aria-labelledby="waitlist-heading">
       <div class="attendees-card__header">
-        <h2 id="waitlist-heading">Waitlist</h2>
-        <span class="count-badge count-badge--waitlist">{{ waitlist_count }}</span>
+        <h2 id="waitlist-heading">لیست انتظار</h2>
+        <span class="count-badge count-badge--waitlist"><bdi dir="ltr">{{ waitlist_count }}</bdi></span>
       </div>
       <div class="table-responsive">
         <table class="table attendees-table align-middle mb-0">
           <thead>
             <tr>
-              <th scope="col">Position</th>
-              <th scope="col">Username</th>
-              <th scope="col">Email</th>
+              <th scope="col">جایگاه</th>
+              <th scope="col">نام کاربری</th>
+              <th scope="col">رایانامه</th>
             </tr>
           </thead>
           <tbody>
             {% for registration in waitlisted_attendees %}
               <tr>
                 <th scope="row">{{ forloop.counter }}</th>
-                <td>{{ registration.user.username }}</td>
-                <td>{{ registration.user.email }}</td>
+                <td><bdi dir="ltr">{{ registration.user.username }}</bdi></td>
+                <td><bdi dir="ltr">{{ registration.user.email }}</bdi></td>
               </tr>
             {% empty %}
               <tr>
                 <td colspan="3">
                   <span class="attendees-empty-row">
-                    <i class="bi bi-hourglass-split" aria-hidden="true"></i>No waitlisted participants.
+                    <i class="bi bi-hourglass-split" aria-hidden="true"></i>فردی در لیست انتظار نیست.
                   </span>
                 </td>
               </tr>

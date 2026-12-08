@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+
+{% block title %}جزئیات رویداد | رویدادهای دانشگاه{% endblock %}
+
+{% block content %}
+  <header class="section-heading management-heading">
+    <div>
+      <p class="eyebrow mb-2">مدیریت رویدادها</p>
+      <h1 class="page-heading">{{ event.title }}</h1>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+      <a class="btn btn-outline-secondary" href="{% url 'management_events' %}">بازگشت به رویدادها</a>
+      <a class="btn btn-primary" href="{% url 'management_event_edit' event_id=event.pk %}">ویرایش رویداد</a>
+    </div>
+  </header>
+  <div class="management-layout">
+    {% include "admin_dashboard/_sidebar.html" %}
+    <section class="management-content">
+      <article class="management-detail-card">
+        <h2>اطلاعات رویداد</h2>
+        <dl class="management-details">
+          <div><dt>دسته‌بندی</dt><dd>{{ event.get_category_display }}</dd></div>
+          <div><dt>زمان شروع</dt><dd><bdi dir="ltr">{{ event.start_time|date:"Y/m/d H:i" }}</bdi></dd></div>
+          <div><dt>زمان پایان</dt><dd><bdi dir="ltr">{{ event.end_time|date:"Y/m/d H:i" }}</bdi></dd></div>
+          <div><dt>مکان</dt><dd>{{ event.location }}</dd></div>
+          <div><dt>ظرفیت</dt><dd><bdi dir="ltr">{{ event.capacity }}</bdi></dd></div>
+          <div><dt>وضعیت</dt><dd>{% if event.is_cancelled %}لغوشده{% else %}منتشرشده{% endif %}</dd></div>
+          <div class="management-details__full"><dt>توضیحات</dt><dd>{{ event.description|linebreaks }}</dd></div>
+        </dl>
+      </article>
+      <article class="management-detail-card">
+        <h2>برگزارکننده</h2>
+        <dl class="management-details">
+          <div><dt>نام</dt><dd>{{ event.organizer.get_full_name|default:"—" }}</dd></div>
+          <div><dt>نام کاربری</dt><dd><bdi dir="ltr">{{ event.organizer.username }}</bdi></dd></div>
+          <div><dt>رایانامه</dt><dd><bdi dir="ltr">{{ event.organizer.email|default:"—" }}</bdi></dd></div>
+        </dl>
+      </article>
+      <article class="management-detail-card management-danger-zone">
+        <h2>حذف رویداد</h2>
+        {% if has_registrations %}
+          <p>این رویداد ثبت‌نام دارد و حذف آن ممکن است سوابق ثبت‌نام را از بین ببرد. برای نگهداری سوابق، رویداد را به‌جای حذف لغو کنید.</p>
+        {% else %}
+          <p>حذف رویداد دائمی است و قابل بازگشت نیست.</p>
+          <form
+            method="post"
+            action="{% url 'management_event_delete' event_id=event.pk %}"
+            onsubmit="return confirm('آیا از حذف دائمی این رویداد مطمئن هستید؟');">
+            {% csrf_token %}
+            <div class="form-check mb-3">
+              <input
+                class="form-check-input"
+                type="checkbox"
+                id="confirm-event-delete"
+                name="confirm_delete"
+                value="yes"
+                required>
+              <label class="form-check-label" for="confirm-event-delete">
+                حذف دائمی این رویداد را تأیید می‌کنم.
+              </label>
+            </div>
+            <button class="btn btn-outline-danger" type="submit">حذف رویداد</button>
+          </form>
+        {% endif %}
+      </article>
+    </section>
+  </div>
+{% endblock %}

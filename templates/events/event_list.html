@@ -1,19 +1,19 @@
 {% extends "base.html" %}
 
-{% block title %}Events | Campus Events{% endblock %}
+{% block title %}رویدادها | رویدادهای دانشگاه{% endblock %}
 
 {% block page_title %}
   <div class="events-hero">
-    <p class="eyebrow mb-2">Campus calendar</p>
-    <h1 class="page-heading">Upcoming events</h1>
-    <p class="page-subtitle">Find your next idea, connection, or campus experience.</p>
+    <p class="eyebrow mb-2">تقویم دانشگاه</p>
+    <h1 class="page-heading">رویدادهای پیش‌رو</h1>
+    <p class="page-subtitle">رویداد بعدی خود را برای یادگیری و ارتباط پیدا کنید.</p>
   </div>
 {% endblock %}
 
 {% block content %}
   <form method="get" class="event-filter mb-4 mb-lg-5">
     <div class="event-filter__search">
-      <label class="form-label" for="event-search">Search by title</label>
+      <label class="form-label" for="event-search">جست‌وجو بر اساس عنوان</label>
       <div class="input-group">
         <span class="input-group-text" aria-hidden="true">
           <i class="bi bi-search"></i>
@@ -24,25 +24,25 @@
           name="search"
           type="search"
           value="{{ search }}"
-          placeholder="Search events">
+          placeholder="عنوان رویداد را جست‌وجو کنید">
       </div>
     </div>
     <div class="event-filter__category">
-      <label class="form-label" for="event-category">Category</label>
+      <label class="form-label" for="event-category">دسته‌بندی</label>
       <select class="form-select" id="event-category" name="category">
-        <option value="">All categories</option>
+        <option value="">همه دسته‌بندی‌ها</option>
         {% for value, label in categories %}
           <option value="{{ value }}"{% if selected_category == value %} selected{% endif %}>{{ label }}</option>
         {% endfor %}
       </select>
     </div>
     <button class="btn btn-primary event-filter__submit" type="submit">
-      <i class="bi bi-search me-2" aria-hidden="true"></i>Search
+      <i class="bi bi-search me-2" aria-hidden="true"></i>جست‌وجو
     </button>
   </form>
 
   <div class="row g-3 g-lg-4">
-    {% for event in events %}
+    {% for event in page_obj %}
       <div class="col-12 col-md-6 col-xl-4">
         <article class="card event-card h-100">
           <div class="card-body d-flex flex-column">
@@ -60,7 +60,7 @@
             <div class="event-card__details">
               <p>
                 <i class="bi bi-calendar3" aria-hidden="true"></i>
-                <span>{{ event.start_time|date:"M j, Y, P" }}</span>
+                <bdi dir="ltr">{{ event.start_time|date:"Y/m/d - H:i" }}</bdi>
               </p>
               <p>
                 <i class="bi bi-geo-alt" aria-hidden="true"></i>
@@ -69,17 +69,19 @@
             </div>
             <div class="event-capacity mt-auto">
               <div class="event-capacity__meta">
-                <span class="event-capacity__label">Availability</span>
+                <span class="event-capacity__label">ظرفیت</span>
                 {% if event.is_full %}
-                  <span class="status-badge status-full">Full</span>
+                  <span class="status-badge status-full">تکمیل</span>
                 {% else %}
-                  <span class="spots-remaining">{{ event.remaining_capacity }} spots remaining</span>
+                  <span class="spots-remaining">
+                    <bdi dir="ltr">{{ event.remaining_capacity }}</bdi> جای خالی
+                  </span>
                 {% endif %}
               </div>
               <div
                 class="progress event-capacity__track"
                 role="progressbar"
-                aria-label="Capacity used"
+                aria-label="ظرفیت تکمیل‌شده"
                 aria-valuenow="{{ event.capacity_percentage|floatformat:0 }}"
                 aria-valuemin="0"
                 aria-valuemax="100">
@@ -97,10 +99,42 @@
           <span class="empty-state__icon" aria-hidden="true">
             <i class="bi bi-calendar2-x"></i>
           </span>
-          <h2 class="h5">No events found</h2>
-          <p>No upcoming events match your search.</p>
+          <h2 class="h5">رویدادی پیدا نشد</h2>
+          <p>
+            {% if search or selected_category %}
+              رویداد پیش‌رویی با جست‌وجو یا دسته‌بندی انتخاب‌شده مطابقت ندارد.
+            {% else %}
+              در حال حاضر رویداد منتشرشده‌ای برای نمایش وجود ندارد.
+            {% endif %}
+          </p>
         </div>
       </div>
     {% endfor %}
   </div>
+
+  {% if page_obj.has_other_pages %}
+    <nav class="event-pagination" aria-label="صفحه‌بندی رویدادها">
+      {% if page_obj.has_previous %}
+        <a
+          class="event-pagination__direction"
+          href="?{% if query_params %}{{ query_params }}&amp;{% endif %}page={{ page_obj.previous_page_number }}"
+          aria-label="صفحه قبلی">قبلی</a>
+      {% endif %}
+      {% for page_number in page_obj.paginator.page_range %}
+        {% if page_number == page_obj.number %}
+          <span class="event-pagination__page active" aria-current="page">{{ page_number }}</span>
+        {% else %}
+          <a
+            class="event-pagination__page"
+            href="?{% if query_params %}{{ query_params }}&amp;{% endif %}page={{ page_number }}">{{ page_number }}</a>
+        {% endif %}
+      {% endfor %}
+      {% if page_obj.has_next %}
+        <a
+          class="event-pagination__direction"
+          href="?{% if query_params %}{{ query_params }}&amp;{% endif %}page={{ page_obj.next_page_number }}"
+          aria-label="صفحه بعدی">بعدی</a>
+      {% endif %}
+    </nav>
+  {% endif %}
 {% endblock %}

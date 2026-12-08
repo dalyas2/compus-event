@@ -1,17 +1,25 @@
 from datetime import timedelta
 
-from django.contrib import admin
+from django.db import IntegrityError, transaction
 from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
 
 from accounts.models import User
-from accounts.services import set_user_role
+from accounts.services import grant_organizer_role, set_user_role
 from events.models import Event
 
 
 class AdminPanelTests(TestCase):
-    def test_student_and_organizer_cannot_access_admin(self):
+    def test_invalid_user_role_rejected_by_database(self):
+        with self.assertRaises(IntegrityError):
+            with transaction.atomic():
+                User.objects.create(
+                    username="invalid_role_user",
+                    role="INVALID",
+                )
+
+    def test_student_and_organizer_cannot_access_management_dashboard(self):
         student = User.objects.create_user(
             username="student",
             password="test-password",
@@ -27,11 +35,11 @@ class AdminPanelTests(TestCase):
         for user in (student, organizer):
             with self.subTest(role=user.role):
                 self.client.force_login(user)
-                response = self.client.get(reverse("admin:index"))
-                self.assertEqual(response.status_code, 302)
-                self.assertIn("/admin/login/", response["Location"])
+                response = self.client.get("/admin/", follow=True)
+                self.assertEqual(response.status_code, 403)
+                self.assertEqual(response.redirect_chain[0][0], "/management/")
 
-    def test_admin_can_access_admin_and_sees_navbar_link(self):
+    def test_admin_route_redirects_to_custom_dashboard(self):
         admin_user = User.objects.create_superuser(
             username="campus_admin",
             email="admin@example.com",
@@ -39,12 +47,15 @@ class AdminPanelTests(TestCase):
         )
         self.client.force_login(admin_user)
 
-        admin_response = self.client.get(reverse("admin:index"))
+        admin_response = self.client.get("/admin/")
         navbar_response = self.client.get(reverse("event_list"))
 
-        self.assertEqual(admin_response.status_code, 200)
-        self.assertContains(navbar_response, "Admin panel")
-        self.assertContains(navbar_response, reverse("admin:index"))
+        self.assertRedirects(
+            admin_response,
+            reverse("management_dashboard"),
+        )
+        self.assertContains(navbar_response, "داشبورد مدیریت")
+        self.assertContains(navbar_response, reverse("management_dashboard"))
 
     def test_non_admin_navbar_does_not_show_admin_panel_link(self):
         student = User.objects.create_user(
@@ -56,7 +67,7 @@ class AdminPanelTests(TestCase):
 
         response = self.client.get(reverse("event_list"))
 
-        self.assertNotContains(response, "Admin panel")
+        self.assertNotContains(response, "داشبورد مدیریت")
 
     def test_role_is_a_single_required_field_and_service_syncs_staff_status(self):
         role_field = User._meta.get_field("role")
@@ -97,15 +108,10 @@ class AdminPanelTests(TestCase):
         )
         self.client.force_login(admin_user)
 
-        action_response = self.client.post(
-            reverse("admin:accounts_user_changelist"),
-            {
-                "action": "grant_organizer_role_action",
-                "_selected_action": [str(student.pk), str(existing_organizer.pk)],
-            },
+        updated_count = grant_organizer_role(
+            User.objects.filter(pk__in=[student.pk, existing_organizer.pk])
         )
-
-        self.assertEqual(action_response.status_code, 302)
+        self.assertEqual(updated_count, 1)
         student.refresh_from_db()
         existing_organizer.refresh_from_db()
         self.assertEqual(student.role, User.Role.ORGANIZER)

@@ -29,17 +29,37 @@ class UserManager(DjangoUserManager):
 
 class User(AbstractUser):
     class Role(models.TextChoices):
-        STUDENT = "STUDENT", "Student"
-        ORGANIZER = "ORGANIZER", "Organizer"
-        ADMIN = "ADMIN", "Admin"
+        STUDENT = "STUDENT", "دانشجو"
+        ORGANIZER = "ORGANIZER", "برگزارکننده"
+        ADMIN = "ADMIN", "مدیر سامانه"
 
     role = models.CharField(
         max_length=20,
         choices=Role.choices,
         default=Role.STUDENT,
+        verbose_name="نقش",
         blank=False,
         null=False,
     )
-    organizer_requested = models.BooleanField(default=False)
+    organizer_requested = models.BooleanField(
+        default=False,
+        verbose_name="درخواست دسترسی برگزارکنندگی",
+    )
 
     objects = UserManager()
+
+    class Meta:
+        verbose_name = "کاربر"
+        verbose_name_plural = "کاربران"
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(
+                    role__in=(
+                        "STUDENT",
+                        "ORGANIZER",
+                        "ADMIN",
+                    )
+                ),
+                name="user_role_valid",
+            ),
+        ]

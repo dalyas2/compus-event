@@ -21,7 +21,7 @@ def role_required(*roles):
                     "403.html",
                     {
                         "error_message": (
-                            "You do not have permission to access this page."
+                            "شما اجازه دسترسی به این صفحه را ندارید."
                         ),
                     },
                     status=403,

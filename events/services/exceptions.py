@@ -18,6 +18,10 @@ class EventNotFoundError(BusinessRuleError):
     """Raised when a requested event does not exist."""
 
 
+class EventHasRegistrationsError(BusinessRuleError):
+    """Raised when an event with registrations cannot be permanently deleted."""
+
+
 class NotRegisteredError(BusinessRuleError):
     """Raised when a user has no registration to cancel."""
 

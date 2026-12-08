@@ -1,17 +1,17 @@
 {% extends "base.html" %}
 
-{% block title %}{% if event %}Edit event{% else %}Create event{% endif %} | Campus Events{% endblock %}
+{% block title %}{% if event %}ویرایش رویداد{% else %}ایجاد رویداد{% endif %} | رویدادهای دانشگاه{% endblock %}
 
 {% block content %}
   <div class="event-form-layout">
     <header class="section-heading event-form-heading">
       <div>
-        <p class="eyebrow mb-2">Organizer tools</p>
-        <h1 class="page-heading">{% if event %}Edit event{% else %}Create event{% endif %}</h1>
+        <p class="eyebrow mb-2">ابزارهای برگزارکننده</p>
+        <h1 class="page-heading">{% if event %}ویرایش رویداد{% else %}ایجاد رویداد{% endif %}</h1>
       </div>
     </header>
 
-    <section class="event-form-card" aria-label="Event details">
+    <section class="event-form-card" aria-label="اطلاعات رویداد">
       <form method="post" class="event-form">
         {% csrf_token %}
         {% if form.non_field_errors %}
@@ -80,24 +80,24 @@
 
         <div class="event-form-actions">
           <button class="btn btn-primary" type="submit">
-            {% if event %}Save changes{% else %}Create event{% endif %}
+            {% if event %}ذخیره تغییرات{% else %}ایجاد رویداد{% endif %}
           </button>
-          <a class="btn btn-outline-secondary" href="{% url 'my_events' %}">Back to My Events</a>
+          <a class="btn btn-outline-secondary" href="{% url 'my_events' %}">بازگشت به رویدادهای من</a>
         </div>
       </form>
 
       {% if event and not event.is_cancelled %}
         <section class="danger-zone" aria-labelledby="danger-zone-title">
           <div>
-            <h2 id="danger-zone-title">Danger zone</h2>
+            <h2 id="danger-zone-title">بخش اقدامات حساس</h2>
             <p>
-              Cancelling this event hides it from the public event list. Existing
-              student registrations remain visible in My Events.
+              با لغو این رویداد، از فهرست عمومی پنهان می‌شود. ثبت‌نام‌های دانشجویان
+              همچنان در رویدادهای من نمایش داده می‌شوند.
             </p>
           </div>
           <form method="post" action="{% url 'cancel_event' event_id=event.pk %}">
             {% csrf_token %}
-            <button class="btn btn-outline-danger" type="submit">Cancel event</button>
+            <button class="btn btn-outline-danger" type="submit">لغو رویداد</button>
           </form>
         </section>
       {% endif %}

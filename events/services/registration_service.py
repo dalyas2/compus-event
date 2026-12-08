@@ -24,12 +24,12 @@ class RegistrationState:
     @property
     def display_label(self):
         labels = {
-            "NOT_REGISTERED": "Not registered",
-            "CONFIRMED": "Confirmed",
-            "EVENT_CANCELLED": "Cancelled event",
+            "NOT_REGISTERED": "ثبت‌نام‌نشده",
+            "CONFIRMED": "تأییدشده",
+            "EVENT_CANCELLED": "رویداد لغوشده",
         }
         if self.state == "WAITLISTED":
-            return f"Waitlisted #{self.waitlist_position}"
+            return f"لیست انتظار #{self.waitlist_position}"
         return labels[self.state]
 
     @property
@@ -61,7 +61,7 @@ def _confirmed_count(event):
 
 def _require_student(user):
     if getattr(user, "role", None) != User.Role.STUDENT:
-        raise PermissionDeniedError("Only students may register for events.")
+        raise PermissionDeniedError("فقط دانشجویان می‌توانند در رویدادها ثبت‌نام کنند.")
 
 
 def register_for_event(user, event_id):
@@ -70,16 +70,16 @@ def register_for_event(user, event_id):
         try:
             event = Event.objects.select_for_update().get(pk=event_id)
         except Event.DoesNotExist as error:
-            raise EventNotFoundError("Event not found.") from error
+            raise EventNotFoundError("رویداد پیدا نشد.") from error
         _require_student(user)
 
         if event.is_cancelled:
-            raise EventCancelledError("Cancelled events do not accept registrations.")
+            raise EventCancelledError("ثبت‌نام در رویداد لغوشده امکان‌پذیر نیست.")
         if event.start_time <= timezone.now():
-            raise EventStartedError("Registration is closed after an event starts.")
+            raise EventStartedError("پس از شروع رویداد امکان ثبت‌نام وجود ندارد.")
         if Registration.objects.filter(event=event, user=user).exists():
             raise AlreadyRegisteredError(
-                "You already have a registration for this event."
+                "شما پیش‌تر برای این رویداد ثبت‌نام کرده‌اید."
             )
 
         status = (
@@ -115,16 +115,16 @@ def cancel_registration(user, event_id):
         try:
             event = Event.objects.select_for_update().get(pk=event_id)
         except Event.DoesNotExist as error:
-            raise EventNotFoundError("Event not found.") from error
+            raise EventNotFoundError("رویداد پیدا نشد.") from error
         _require_student(user)
 
         if event.is_cancelled:
             raise EventCancelledError(
-                "Registrations for cancelled events cannot be changed."
+                "ثبت‌نام رویداد لغوشده قابل تغییر نیست."
             )
         if event.start_time <= timezone.now():
             raise EventStartedError(
-                "Registrations cannot be cancelled after an event starts."
+                "پس از شروع رویداد امکان لغو ثبت‌نام وجود ندارد."
             )
 
         try:
@@ -134,7 +134,7 @@ def cancel_registration(user, event_id):
             )
         except Registration.DoesNotExist as error:
             raise NotRegisteredError(
-                "You are not registered for this event."
+                "شما در این رویداد ثبت‌نام نکرده‌اید."
             ) from error
 
         was_confirmed = registration.status == Registration.Status.CONFIRMED

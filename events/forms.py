@@ -37,6 +37,17 @@ class EventForm(forms.ModelForm):
                 field.widget.attrs["class"] = "form-select"
             else:
                 field.widget.attrs["class"] = "form-control"
+        self.fields["title"].label = "عنوان رویداد"
+        self.fields["description"].label = "توضیحات"
+        self.fields["start_time"].label = "زمان شروع"
+        self.fields["end_time"].label = "زمان پایان"
+        self.fields["category"].label = "دسته‌بندی"
+        self.fields["capacity"].label = "ظرفیت"
+        self.fields["location"].label = "مکان"
+        self.fields["title"].widget.attrs["placeholder"] = "عنوان رویداد را وارد کنید"
+        self.fields["location"].widget.attrs["placeholder"] = "مکان برگزاری"
+        for field_name in ("start_time", "end_time", "capacity"):
+            self.fields[field_name].widget.attrs["dir"] = "ltr"
 
     def clean(self):
         cleaned_data = super().clean()
@@ -48,5 +59,5 @@ class EventForm(forms.ModelForm):
             except TypeError:
                 invalid_range = True
             if invalid_range:
-                self.add_error("end_time", "End time must be after start time.")
+                self.add_error("end_time", "زمان پایان باید پس از زمان شروع باشد.")
         return cleaned_data

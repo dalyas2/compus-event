@@ -1,17 +1,17 @@
 {% extends "base.html" %}
 
-{% block title %}Access denied | Campus Events{% endblock %}
+{% block title %}دسترسی غیرمجاز | رویدادهای دانشگاه{% endblock %}
 
 {% block content %}
   <section class="error-page" aria-labelledby="error-title">
     <span class="error-page__icon error-page__icon--forbidden" aria-hidden="true">
       <i class="bi bi-shield-lock"></i>
     </span>
-    <p class="eyebrow mb-2">403 · Access restricted</p>
-    <h1 class="page-heading" id="error-title">Access denied</h1>
+    <p class="eyebrow mb-2">۴۰۳ · دسترسی محدود است</p>
+    <h1 class="page-heading" id="error-title">دسترسی غیرمجاز</h1>
     <p class="error-page__message">
-      {{ error_message|default:"You don't have permission to access this page." }}
+      {{ error_message|default:"شما اجازه دسترسی به این صفحه را ندارید." }}
     </p>
-    <a class="btn btn-primary" href="{% url 'event_list' %}">Browse events</a>
+    <a class="btn btn-primary" href="{% url 'event_list' %}">مشاهده رویدادها</a>
   </section>
 {% endblock %}

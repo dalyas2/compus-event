@@ -10,12 +10,16 @@ from django.db.models import (
     Value,
     When,
 )
+from django.db.models.functions import Concat
 from django.utils import timezone
 
 from accounts.models import User
 from events.models import Event, Registration
 from events.services.exceptions import EventNotFoundError, PermissionDeniedError
-from events.services.registration_service import get_registration_state
+from events.services.registration_service import (
+    RegistrationState,
+    get_registration_state,
+)
 
 
 def _capacity_percentage_expression():
@@ -103,10 +107,14 @@ def get_event_detail_data(user, event_id):
             **_category_display_annotations(),
         ).select_related("organizer").get(pk=event_id)
     except Event.DoesNotExist as error:
-        raise EventNotFoundError("Event not found.") from error
+        raise EventNotFoundError("رویداد پیدا نشد.") from error
 
-    registration_state = get_registration_state(user, event)
     is_student = getattr(user, "role", None) == User.Role.STUDENT
+    registration_state = (
+        get_registration_state(user, event)
+        if is_student
+        else RegistrationState(state="NOT_REGISTERED")
+    )
     can_manage_event = (
         getattr(user, "role", None) == User.Role.ORGANIZER
         and event.organizer_id == user.pk
@@ -128,14 +136,14 @@ def get_event_detail_data(user, event_id):
 def get_student_registrations(user):
     """Enforce student access and preserve R7 registrations for cancelled events."""
     if getattr(user, "role", None) != User.Role.STUDENT:
-        raise PermissionDeniedError("Only students may view their registrations.")
+        raise PermissionDeniedError("فقط دانشجویان می‌توانند ثبت‌نام‌های خود را ببینند.")
     return Registration.objects.filter(user=user).select_related("event")
 
 
 def get_organizer_events(organizer):
     """Enforce organizer access and annotate R1 confirmed and R2 waitlist counts."""
     if getattr(organizer, "role", None) != User.Role.ORGANIZER:
-        raise PermissionDeniedError("Only organizers may view organizer events.")
+        raise PermissionDeniedError("فقط برگزارکنندگان می‌توانند رویدادهای خود را ببینند.")
     return Event.objects.filter(organizer=organizer).annotate(
         confirmed_count=Count(
             "registrations",
@@ -153,28 +161,30 @@ def get_organizer_events(organizer):
 def get_organizer_event(organizer, event_id):
     """Enforce organizer ownership when retrieving an event for editing."""
     if getattr(organizer, "role", None) != User.Role.ORGANIZER:
-        raise PermissionDeniedError("Only organizers may manage events.")
+        raise PermissionDeniedError("فقط برگزارکنندگان می‌توانند رویدادها را مدیریت کنند.")
 
     try:
         event = Event.objects.get(pk=event_id)
     except Event.DoesNotExist as error:
-        raise EventNotFoundError("Event not found.") from error
+        raise EventNotFoundError("رویداد پیدا نشد.") from error
     if event.organizer_id != organizer.pk:
-        raise PermissionDeniedError("You may only manage your own events.")
+        raise PermissionDeniedError("شما فقط می‌توانید رویدادهای خود را مدیریت کنید.")
     return event
 
 
 def get_attendees(organizer, event_id):
     """Enforce organizer ownership and return R2 waitlist order."""
     if getattr(organizer, "role", None) != User.Role.ORGANIZER:
-        raise PermissionDeniedError("Only organizers may view event attendees.")
+        raise PermissionDeniedError("فقط برگزارکنندگان می‌توانند شرکت‌کنندگان رویداد را ببینند.")
 
     try:
         event = Event.objects.get(pk=event_id)
     except Event.DoesNotExist as error:
-        raise EventNotFoundError("Event not found.") from error
+        raise EventNotFoundError("رویداد پیدا نشد.") from error
     if event.organizer_id != organizer.pk:
-        raise PermissionDeniedError("You may only view attendees for your own events.")
+        raise PermissionDeniedError(
+            "شما فقط می‌توانید شرکت‌کنندگان رویدادهای خود را ببینید."
+        )
 
     registrations = Registration.objects.filter(event=event).select_related("user")
     confirmed = registrations.filter(
@@ -192,3 +202,48 @@ def get_attendees(organizer, event_id):
         len(confirmed_attendees),
         len(waitlisted_attendees),
     )
+
+
+def get_admin_events(admin_user, search=None, category=None, status=None):
+    """Return all events for authorized admin dashboard filtering."""
+    if getattr(admin_user, "role", None) != User.Role.ADMIN:
+        raise PermissionDeniedError("فقط مدیر سامانه می‌تواند رویدادها را مدیریت کند.")
+
+    events = Event.objects.select_related("organizer").annotate(
+        confirmed_count=Count(
+            "registrations",
+            filter=Q(registrations__status=Registration.Status.CONFIRMED),
+        ),
+        waitlist_count=Count(
+            "registrations",
+            filter=Q(registrations__status=Registration.Status.WAITLISTED),
+        ),
+        organizer_full_name=Concat(
+            "organizer__first_name",
+            Value(" "),
+            "organizer__last_name",
+        ),
+    )
+    if search:
+        events = events.filter(
+            Q(title__icontains=search)
+            | Q(organizer__username__icontains=search)
+            | Q(organizer_full_name__icontains=search)
+        )
+    if category in Event.Category.values:
+        events = events.filter(category=category)
+    if status == "published":
+        events = events.filter(is_cancelled=False)
+    elif status == "cancelled":
+        events = events.filter(is_cancelled=True)
+    return events.order_by("-start_time", "-pk")
+
+
+def get_admin_event(admin_user, event_id):
+    """Return event detail for an authorized admin dashboard."""
+    if getattr(admin_user, "role", None) != User.Role.ADMIN:
+        raise PermissionDeniedError("فقط مدیر سامانه می‌تواند رویدادها را مدیریت کند.")
+    try:
+        return Event.objects.select_related("organizer").get(pk=event_id)
+    except Event.DoesNotExist as error:
+        raise EventNotFoundError("رویداد پیدا نشد.") from error

@@ -1,0 +1,11 @@
+{% if page_obj.has_other_pages %}
+  <nav class="management-pagination" aria-label="صفحه‌بندی">
+    {% if page_obj.has_previous %}
+      <a href="?{% if search %}q={{ search|urlencode }}&amp;{% endif %}{% if selected_role %}role={{ selected_role }}&amp;{% endif %}{% if selected_category %}category={{ selected_category }}&amp;{% endif %}{% if selected_status %}status={{ selected_status }}&amp;{% endif %}page={{ page_obj.previous_page_number }}">قبلی</a>
+    {% endif %}
+    <span>صفحه <bdi dir="ltr">{{ page_obj.number }}</bdi> از <bdi dir="ltr">{{ page_obj.paginator.num_pages }}</bdi></span>
+    {% if page_obj.has_next %}
+      <a href="?{% if search %}q={{ search|urlencode }}&amp;{% endif %}{% if selected_role %}role={{ selected_role }}&amp;{% endif %}{% if selected_category %}category={{ selected_category }}&amp;{% endif %}{% if selected_status %}status={{ selected_status }}&amp;{% endif %}page={{ page_obj.next_page_number }}">بعدی</a>
+    {% endif %}
+  </nav>
+{% endif %}

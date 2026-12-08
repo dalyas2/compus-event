@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+
+{% block title %}جزئیات کاربر | رویدادهای دانشگاه{% endblock %}
+
+{% block content %}
+  <header class="section-heading management-heading">
+    <div>
+      <p class="eyebrow mb-2">مدیریت کاربران</p>
+      <h1 class="page-heading">جزئیات کاربر</h1>
+    </div>
+    <a class="btn btn-outline-secondary" href="{% url 'management_users' %}">بازگشت به کاربران</a>
+  </header>
+  <div class="management-layout">
+    {% include "admin_dashboard/_sidebar.html" %}
+    <section class="management-content">
+      <article class="management-detail-card">
+        <h2>{{ managed_user.get_full_name|default:managed_user.username }}</h2>
+        <dl class="management-details">
+          <div><dt>نام کاربری</dt><dd><bdi dir="ltr">{{ managed_user.username }}</bdi></dd></div>
+          <div><dt>رایانامه</dt><dd><bdi dir="ltr">{{ managed_user.email|default:"—" }}</bdi></dd></div>
+          <div><dt>نقش فعلی</dt><dd>{{ managed_user.get_role_display }}</dd></div>
+          <div>
+            <dt>درخواست برگزارکنندگی</dt>
+            <dd>{% if managed_user.organizer_requested %}ثبت‌شده{% else %}ثبت‌نشده{% endif %}</dd>
+          </div>
+          <div>
+            <dt>تاریخ عضویت</dt>
+            <dd><bdi dir="ltr">{{ managed_user.date_joined|date:"Y/m/d H:i" }}</bdi></dd>
+          </div>
+        </dl>
+      </article>
+
+      <article class="management-detail-card">
+        <h2 class="h5">ویرایش دسترسی</h2>
+        {% if form.non_field_errors %}
+          <div class="alert alert-danger" role="alert">{{ form.non_field_errors }}</div>
+        {% endif %}
+        <form method="post" class="management-edit-form">
+          {% csrf_token %}
+          <div>
+            <label class="form-label" for="{{ form.role.id_for_label }}">{{ form.role.label }}</label>
+            {{ form.role }}
+            {% for error in form.role.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+          </div>
+          <div class="form-check">
+            {{ form.is_active }}
+            <label class="form-check-label" for="{{ form.is_active.id_for_label }}">{{ form.is_active.label }}</label>
+            {% for error in form.is_active.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+          </div>
+          <p class="management-hint">برای حفظ دسترسی سامانه، نمی‌توانید حساب خود را تنزل دهید یا غیرفعال کنید و آخرین مدیر فعال نیز قابل تنزل یا غیرفعال‌سازی نیست.</p>
+          <button class="btn btn-primary" type="submit">ذخیره تغییرات</button>
+        </form>
+      </article>
+    </section>
+  </div>
+{% endblock %}

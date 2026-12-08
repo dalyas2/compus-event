@@ -4,7 +4,9 @@ from accounts.models import User
 
 
 class CampusAdminSite(admin.AdminSite):
-    site_header = "Campus Events administration"
+    site_header = "مدیریت رویدادهای دانشگاه"
+    site_title = "مدیر سامانه"
+    index_title = "مدیریت سامانه"
 
     def has_permission(self, request):
         return (

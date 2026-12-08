@@ -5,28 +5,38 @@ from django.db import models
 
 class Event(models.Model):
     class Category(models.TextChoices):
-        WORKSHOP = "WORKSHOP", "Workshop"
-        SEMINAR = "SEMINAR", "Seminar"
-        COMPETITION = "COMPETITION", "Competition"
-        SCIENTIFIC_VISIT = "SCIENTIFIC_VISIT", "Scientific visit"
-        OTHER = "OTHER", "Other"
+        WORKSHOP = "WORKSHOP", "کارگاه"
+        SEMINAR = "SEMINAR", "سمینار"
+        COMPETITION = "COMPETITION", "مسابقه"
+        SCIENTIFIC_VISIT = "SCIENTIFIC_VISIT", "بازدید علمی"
+        OTHER = "OTHER", "سایر"
 
-    title = models.CharField(max_length=200)
-    description = models.TextField()
-    category = models.CharField(max_length=20, choices=Category.choices)
-    start_time = models.DateTimeField()
-    end_time = models.DateTimeField()
-    location = models.CharField(max_length=255)
-    capacity = models.PositiveIntegerField(validators=[MinValueValidator(1)])
+    title = models.CharField(max_length=200, verbose_name="عنوان")
+    description = models.TextField(verbose_name="توضیحات")
+    category = models.CharField(
+        max_length=20,
+        choices=Category.choices,
+        verbose_name="دسته‌بندی",
+    )
+    start_time = models.DateTimeField(verbose_name="زمان شروع")
+    end_time = models.DateTimeField(verbose_name="زمان پایان")
+    location = models.CharField(max_length=255, verbose_name="مکان")
+    capacity = models.PositiveIntegerField(
+        validators=[MinValueValidator(1)],
+        verbose_name="ظرفیت",
+    )
     organizer = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
         related_name="organized_events",
+        verbose_name="برگزارکننده",
     )
-    is_cancelled = models.BooleanField(default=False)
-    created_at = models.DateTimeField(auto_now_add=True)
+    is_cancelled = models.BooleanField(default=False, verbose_name="لغوشده")
+    created_at = models.DateTimeField(auto_now_add=True, verbose_name="زمان ایجاد")
 
     class Meta:
+        verbose_name = "رویداد"
+        verbose_name_plural = "رویدادها"
         constraints = [
             models.CheckConstraint(
                 condition=models.Q(end_time__gt=models.F("start_time")),
@@ -44,27 +54,44 @@ class Event(models.Model):
 
 class Registration(models.Model):
     class Status(models.TextChoices):
-        CONFIRMED = "CONFIRMED", "Confirmed"
-        WAITLISTED = "WAITLISTED", "Waitlisted"
+        CONFIRMED = "CONFIRMED", "تأییدشده"
+        WAITLISTED = "WAITLISTED", "لیست انتظار"
 
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
         related_name="registrations",
+        verbose_name="کاربر",
     )
     event = models.ForeignKey(
         Event,
         on_delete=models.CASCADE,
         related_name="registrations",
+        verbose_name="رویداد",
     )
-    status = models.CharField(max_length=10, choices=Status.choices)
-    created_at = models.DateTimeField(auto_now_add=True)
+    status = models.CharField(
+        max_length=10,
+        choices=Status.choices,
+        verbose_name="وضعیت",
+    )
+    created_at = models.DateTimeField(auto_now_add=True, verbose_name="زمان ثبت‌نام")
 
     class Meta:
+        verbose_name = "ثبت‌نام"
+        verbose_name_plural = "ثبت‌نام‌ها"
         constraints = [
             models.UniqueConstraint(
                 fields=("user", "event"),
                 name="unique_registration_per_user_event",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(
+                    status__in=(
+                        "CONFIRMED",
+                        "WAITLISTED",
+                    )
+                ),
+                name="registration_status_valid",
             ),
         ]
         ordering = ("created_at", "id")

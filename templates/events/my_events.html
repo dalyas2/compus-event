@@ -1,12 +1,12 @@
 {% extends "base.html" %}
 
-{% block title %}My Events | Campus Events{% endblock %}
+{% block title %}رویدادهای من | رویدادهای دانشگاه{% endblock %}
 
 {% block content %}
   <header class="section-heading">
     <div>
-      <p class="eyebrow mb-2">Your campus calendar</p>
-      <h1 class="page-heading">My Events</h1>
+      <p class="eyebrow mb-2">تقویم شما</p>
+      <h1 class="page-heading">رویدادهای من</h1>
     </div>
   </header>
 
@@ -20,11 +20,11 @@
           <div class="my-event-card__details">
             <span>
               <i class="bi bi-calendar3" aria-hidden="true"></i>
-              {{ item.registration.event.start_time|date:"M j, Y, P" }}
+              <bdi dir="ltr">{{ item.registration.event.start_time|date:"Y/m/d - H:i" }}</bdi>
             </span>
             <span>
               <i class="bi bi-geo-alt" aria-hidden="true"></i>
-              {{ item.registration.event.location }}
+              <bdi>{{ item.registration.event.location }}</bdi>
             </span>
           </div>
         </div>
@@ -37,9 +37,9 @@
         <span class="empty-state__icon" aria-hidden="true">
           <i class="bi bi-calendar2-plus"></i>
         </span>
-        <h2 class="h5">No registrations yet</h2>
-        <p>You have no event registrations.</p>
-        <a class="btn btn-primary mt-3" href="{% url 'event_list' %}">Browse events</a>
+        <h2 class="h5">هنوز ثبت‌نامی ندارید</h2>
+        <p>شما در هیچ رویدادی ثبت‌نام نکرده‌اید.</p>
+        <a class="btn btn-primary mt-3" href="{% url 'event_list' %}">مشاهده رویدادها</a>
       </div>
     {% endfor %}
   </div>

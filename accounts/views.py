@@ -1,5 +1,29 @@
+from django.contrib import messages
+from django.core.paginator import Paginator
+from django.db.models import Q, Value
+from django.db.models.functions import Concat
+from django.http import Http404
+from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse_lazy
 from django.views.generic import CreateView
+from django.views.decorators.http import require_POST
+
+from accounts.forms import AdminUserForm
+from accounts.models import User
+from accounts.services import AdminUserUpdateError, update_user_as_admin
+from events.forms import EventForm
+from events.models import Event
+from events.permissions import role_required
+from events.services.event_service import (
+    delete_event as delete_event_service,
+    update_event,
+)
+from events.services.exceptions import (
+    BusinessRuleError,
+    EventHasRegistrationsError,
+    EventNotFoundError,
+)
+from events.services.queries import get_admin_event, get_admin_events
 
 from .forms import SignUpForm
 
@@ -8,3 +32,174 @@ class SignUpView(CreateView):
     form_class = SignUpForm
     template_name = "accounts/signup.html"
     success_url = reverse_lazy("login")
+
+
+@role_required(User.Role.ADMIN)
+def management_dashboard(request):
+    """Render summary statistics for the custom admin dashboard."""
+    users = User.objects.all()
+    events = Event.objects.all()
+    context = {
+        "total_users": users.count(),
+        "student_count": users.filter(role=User.Role.STUDENT).count(),
+        "organizer_count": users.filter(role=User.Role.ORGANIZER).count(),
+        "admin_count": users.filter(role=User.Role.ADMIN).count(),
+        "total_events": events.count(),
+        "published_events": events.filter(is_cancelled=False).count(),
+        "cancelled_events": events.filter(is_cancelled=True).count(),
+    }
+    return render(request, "admin_dashboard/dashboard.html", context)
+
+
+@role_required(User.Role.ADMIN)
+def management_users(request):
+    """Search, filter, and paginate accounts for administrators."""
+    search = request.GET.get("q", "").strip()
+    role = request.GET.get("role", "")
+    users = User.objects.annotate(
+        full_name=Concat("first_name", Value(" "), "last_name"),
+    ).order_by("username")
+    if search:
+        users = users.filter(
+            Q(full_name__icontains=search)
+            | Q(username__icontains=search)
+            | Q(email__icontains=search)
+        )
+    if role in User.Role.values:
+        users = users.filter(role=role)
+
+    page_obj = Paginator(users, 20).get_page(request.GET.get("page"))
+    return render(
+        request,
+        "admin_dashboard/users.html",
+        {
+            "page_obj": page_obj,
+            "search": search,
+            "selected_role": role if role in User.Role.values else "",
+            "roles": User.Role.choices,
+        },
+    )
+
+
+@role_required(User.Role.ADMIN)
+def management_user_detail(request, user_id):
+    """Display an account and apply guarded role or activation changes."""
+    user = get_object_or_404(User, pk=user_id)
+    form = AdminUserForm(request.POST or None, instance=user)
+    if request.method == "POST" and form.is_valid():
+        try:
+            update_user_as_admin(
+                request.user,
+                user.pk,
+                form.cleaned_data["role"],
+                form.cleaned_data["is_active"],
+            )
+        except AdminUserUpdateError as error:
+            form.add_error(None, str(error))
+            messages.error(request, str(error))
+        except User.DoesNotExist:
+            raise Http404
+        else:
+            messages.success(request, "تغییرات کاربر ذخیره شد.")
+            return redirect("management_user_detail", user_id=user.pk)
+
+    return render(
+        request,
+        "admin_dashboard/user_detail.html",
+        {"managed_user": user, "form": form},
+    )
+
+
+@role_required(User.Role.ADMIN)
+def management_events(request):
+    """Search, filter, and paginate all events for administrators."""
+    search = request.GET.get("q", "").strip()
+    category = request.GET.get("category", "")
+    status = request.GET.get("status", "")
+    events = get_admin_events(
+        request.user,
+        search=search or None,
+        category=category,
+        status=status,
+    )
+    page_obj = Paginator(events, 20).get_page(request.GET.get("page"))
+    return render(
+        request,
+        "admin_dashboard/events.html",
+        {
+            "page_obj": page_obj,
+            "search": search,
+            "selected_category": category,
+            "selected_status": status,
+            "categories": Event.Category.choices,
+        },
+    )
+
+
+@role_required(User.Role.ADMIN)
+def management_event_detail(request, event_id):
+    """Display event and organizer details to administrators."""
+    try:
+        event = get_admin_event(request.user, event_id)
+    except EventNotFoundError:
+        raise Http404
+    has_registrations = event.registrations.exists()
+    return render(
+        request,
+        "admin_dashboard/event_detail.html",
+        {"event": event, "has_registrations": has_registrations},
+    )
+
+
+@role_required(User.Role.ADMIN)
+def management_event_edit(request, event_id):
+    """Update an event through the event service, preserving R3 and R6."""
+    try:
+        event = get_admin_event(request.user, event_id)
+    except EventNotFoundError:
+        raise Http404
+
+    form = EventForm(request.POST or None, instance=event)
+    if request.method == "POST" and form.is_valid():
+        try:
+            updated_event = update_event(
+                request.user,
+                event_id,
+                **form.cleaned_data,
+            )
+        except EventNotFoundError:
+            raise Http404
+        except BusinessRuleError as error:
+            form.add_error(None, str(error))
+            messages.error(request, str(error))
+        else:
+            messages.success(request, "رویداد با موفقیت ویرایش شد.")
+            return redirect(
+                "management_event_detail",
+                event_id=updated_event.pk,
+            )
+    return render(
+        request,
+        "admin_dashboard/event_edit.html",
+        {"event": event, "form": form},
+    )
+
+
+@role_required(User.Role.ADMIN)
+@require_POST
+def management_event_delete(request, event_id):
+    """Delete an unregistered event through the event service."""
+    if request.POST.get("confirm_delete") != "yes":
+        messages.error(request, "برای حذف رویداد، تأیید حذف را انتخاب کنید.")
+        return redirect("management_event_detail", event_id=event_id)
+
+    try:
+        delete_event_service(request.user, event_id)
+    except EventNotFoundError:
+        raise Http404
+    except EventHasRegistrationsError as error:
+        messages.error(request, str(error))
+        return redirect("management_event_detail", event_id=event_id)
+    else:
+        messages.success(request, "رویداد با موفقیت حذف شد.")
+        return redirect("management_events")

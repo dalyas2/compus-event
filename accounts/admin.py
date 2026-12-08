@@ -5,12 +5,12 @@ from .models import User
 from .services import grant_organizer_role, set_user_role
 
 
-@admin.action(description="Grant Organizer role to selected students")
+@admin.action(description="اعطای نقش برگزارکننده به دانشجویان انتخاب‌شده")
 def grant_organizer_role_action(modeladmin, request, queryset):
     updated_count = grant_organizer_role(queryset)
     modeladmin.message_user(
         request,
-        f"Organizer role granted to {updated_count} student(s).",
+        f"نقش برگزارکننده به {updated_count} دانشجو اعطا شد.",
     )
 
 
@@ -22,17 +22,29 @@ class CampusUserAdmin(UserAdmin):
     actions = (grant_organizer_role_action,)
     fieldsets = (
         (None, {"fields": ("username", "password")}),
-        ("Personal info", {"fields": ("first_name", "last_name", "email")}),
+        ("اطلاعات فردی", {"fields": ("first_name", "last_name", "email")}),
         (
-            "Permissions",
+            "دسترسی‌ها",
             {"fields": ("is_active", "is_superuser", "groups", "user_permissions")},
         ),
-        ("Important dates", {"fields": ("last_login", "date_joined")}),
-        ("Campus role", {"fields": ("role",)}),
+        ("تاریخ‌ها", {"fields": ("last_login", "date_joined")}),
+        ("نقش و درخواست", {"fields": ("role", "organizer_requested")}),
     )
     add_fieldsets = UserAdmin.add_fieldsets + (
-        ("Campus role", {"fields": ("role",)}),
+        ("نقش و درخواست", {"fields": ("role", "organizer_requested")}),
     )
 
     def save_model(self, request, obj, form, change):
         set_user_role(obj, obj.role)
+
+    def formfield_for_dbfield(self, db_field, request, **kwargs):
+        formfield = super().formfield_for_dbfield(db_field, request, **kwargs)
+        if formfield is not None and db_field.name in {
+            "username",
+            "email",
+            "password",
+            "password1",
+            "password2",
+        }:
+            formfield.widget.attrs["dir"] = "ltr"
+        return formfield

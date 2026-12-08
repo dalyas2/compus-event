@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+
+{% block title %}مدیریت کاربران | رویدادهای دانشگاه{% endblock %}
+
+{% block content %}
+  <header class="section-heading management-heading">
+    <div>
+      <p class="eyebrow mb-2">مدیریت سامانه</p>
+      <h1 class="page-heading">کاربران</h1>
+      <p class="page-subtitle">جست‌وجو و مدیریت حساب‌های کاربری</p>
+    </div>
+  </header>
+  <div class="management-layout">
+    {% include "admin_dashboard/_sidebar.html" %}
+    <section class="management-content">
+      <form method="get" class="management-filter">
+        <div>
+          <label class="form-label" for="user-search">جست‌وجو</label>
+          <input
+            class="form-control"
+            id="user-search"
+            name="q"
+            value="{{ search }}"
+            placeholder="نام، نام کاربری یا رایانامه">
+        </div>
+        <div>
+          <label class="form-label" for="user-role">نقش</label>
+          <select class="form-select" id="user-role" name="role">
+            <option value="">همه نقش‌ها</option>
+            {% for value, label in roles %}
+              <option value="{{ value }}"{% if selected_role == value %} selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <button class="btn btn-primary" type="submit">اعمال فیلتر</button>
+      </form>
+
+      <div class="management-table-card">
+        <div class="management-table-wrap">
+          <table class="table management-table align-middle mb-0">
+            <thead>
+              <tr>
+                <th scope="col">کاربر</th>
+                <th scope="col">نام کاربری</th>
+                <th scope="col">رایانامه</th>
+                <th scope="col">نقش</th>
+                <th scope="col">وضعیت</th>
+                <th scope="col">جزئیات</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for account in page_obj %}
+                <tr>
+                  <td>{{ account.get_full_name|default:"—" }}</td>
+                  <td><bdi dir="ltr">{{ account.username }}</bdi></td>
+                  <td><bdi dir="ltr">{{ account.email|default:"—" }}</bdi></td>
+                  <td>{{ account.get_role_display }}</td>
+                  <td>
+                    {% if account.is_active %}
+                      <span class="management-status management-status--active">فعال</span>
+                    {% else %}
+                      <span class="management-status management-status--inactive">غیرفعال</span>
+                    {% endif %}
+                  </td>
+                  <td>
+                    <a class="btn btn-outline-primary btn-sm" href="{% url 'management_user_detail' user_id=account.pk %}">مشاهده</a>
+                  </td>
+                </tr>
+              {% empty %}
+                <tr><td class="management-empty" colspan="6">کاربری با این مشخصات پیدا نشد.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% include "admin_dashboard/_pagination.html" with page_obj=page_obj %}
+      </div>
+    </section>
+  </div>
+{% endblock %}

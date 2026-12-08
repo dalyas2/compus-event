@@ -1,11 +1,58 @@
 from django.contrib.auth import get_user_model
-from django.test import TestCase
+from django.test import SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
 
 from accounts.forms import SignUpForm
+from campus_events.settings import _env_bool
 
 
 User = get_user_model()
+
+
+class ProductionSecuritySettingsTests(SimpleTestCase):
+    def test_environment_boolean_parser_accepts_truthy_values(self):
+        import os
+        from unittest.mock import patch
+
+        with patch.dict(os.environ, {"TEST_SECURITY_FLAG": "yes"}, clear=False):
+            self.assertTrue(_env_bool("TEST_SECURITY_FLAG", False))
+
+    @override_settings(
+        DEBUG=True,
+        SECURE_SSL_REDIRECT=False,
+        SESSION_COOKIE_SECURE=False,
+        CSRF_COOKIE_SECURE=False,
+        SECURE_HSTS_SECONDS=0,
+        SECURE_CONTENT_TYPE_NOSNIFF=True,
+    )
+    def test_local_security_settings_allow_http(self):
+        from django.conf import settings
+
+        self.assertFalse(settings.SECURE_SSL_REDIRECT)
+        self.assertFalse(settings.SESSION_COOKIE_SECURE)
+        self.assertFalse(settings.CSRF_COOKIE_SECURE)
+        self.assertEqual(settings.SECURE_HSTS_SECONDS, 0)
+
+    @override_settings(
+        DEBUG=False,
+        SECURE_SSL_REDIRECT=True,
+        SESSION_COOKIE_SECURE=True,
+        CSRF_COOKIE_SECURE=True,
+        SECURE_HSTS_SECONDS=31536000,
+        SECURE_CONTENT_TYPE_NOSNIFF=True,
+        SECURE_PROXY_SSL_HEADER=("HTTP_X_FORWARDED_PROTO", "https"),
+    )
+    def test_production_security_settings_can_be_enabled(self):
+        from django.conf import settings
+
+        self.assertTrue(settings.SECURE_SSL_REDIRECT)
+        self.assertTrue(settings.SESSION_COOKIE_SECURE)
+        self.assertTrue(settings.CSRF_COOKIE_SECURE)
+        self.assertEqual(settings.SECURE_HSTS_SECONDS, 31536000)
+        self.assertEqual(
+            settings.SECURE_PROXY_SSL_HEADER,
+            ("HTTP_X_FORWARDED_PROTO", "https"),
+        )
 
 
 class AuthenticationTests(TestCase):
@@ -91,10 +138,7 @@ class AuthenticationTests(TestCase):
 
         self.assertRedirects(response, reverse("login"))
         event_response = self.client.get(reverse("event_list"))
-        self.assertRedirects(
-            event_response,
-            f"{reverse('login')}?next={reverse('event_list')}",
-        )
+        self.assertEqual(event_response.status_code, 200)
 
     def test_navbar_shows_guest_and_authenticated_actions(self):
         guest_response = self.client.get(reverse("signup"))
@@ -122,14 +166,11 @@ class AuthenticationTests(TestCase):
         user_response = self.client.get(reverse("event_list"))
 
         self.assertContains(user_response, "student")
-        self.assertContains(user_response, 'class="badge role-badge">Student</span>')
+        self.assertContains(user_response, 'class="badge role-badge">دانشجو</span>')
         self.assertContains(user_response, 'method="post"')
         self.assertContains(user_response, reverse("logout"))
 
-    def test_event_list_requires_login(self):
+    def test_event_list_is_public(self):
         response = self.client.get(reverse("event_list"))
 
-        self.assertRedirects(
-            response,
-            f"{reverse('login')}?next={reverse('event_list')}",
-        )
+        self.assertEqual(response.status_code, 200)

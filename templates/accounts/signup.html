@@ -1,16 +1,16 @@
 {% extends "base.html" %}
 
-{% block title %}Sign up | Campus Events{% endblock %}
+{% block title %}ثبت‌نام | رویدادهای دانشگاه{% endblock %}
 
 {% block content %}
   <div class="auth-layout">
     <section class="auth-card" aria-labelledby="auth-title">
       <div class="auth-brand" aria-hidden="true">
         <span class="site-brand__icon"><i class="bi bi-calendar2-event-fill"></i></span>
-        <span>Campus Events</span>
+        <span>رویدادهای دانشگاه</span>
       </div>
-      <h1 class="auth-title" id="auth-title">Create an account</h1>
-      <p class="auth-intro">Join the campus community and find your next event.</p>
+      <h1 class="auth-title" id="auth-title">ایجاد حساب کاربری</h1>
+      <p class="auth-intro">به جمع دانشگاه بپیوندید و رویداد بعدی خود را پیدا کنید.</p>
 
       <form method="post" class="auth-form">
         {% csrf_token %}
@@ -20,18 +20,31 @@
           </div>
         {% endif %}
         {% for field in form %}
-          <div class="mb-3">
-            <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
-            {{ field }}
-            {% for error in field.errors %}
-              <div class="invalid-feedback d-block">{{ error }}</div>
-            {% endfor %}
-          </div>
+          {% if field.name == "organizer_requested" %}
+            <div class="form-check mb-3">
+              {{ field }}
+              <label class="form-check-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+              {% for error in field.errors %}
+                <div class="invalid-feedback d-block">{{ error }}</div>
+              {% endfor %}
+            </div>
+          {% else %}
+            <div class="mb-3">
+              <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+              {{ field }}
+              {% if field.help_text %}
+                <div class="form-text">{{ field.help_text }}</div>
+              {% endif %}
+              {% for error in field.errors %}
+                <div class="invalid-feedback d-block">{{ error }}</div>
+              {% endfor %}
+            </div>
+          {% endif %}
         {% endfor %}
-        <button class="btn btn-primary w-100" type="submit">Sign up</button>
+        <button class="btn btn-primary w-100" type="submit">ثبت‌نام</button>
       </form>
       <p class="auth-switch mb-0">
-        Already registered? <a href="{% url 'login' %}">Log in</a>
+        قبلاً ثبت‌نام کرده‌اید؟ <a href="{% url 'login' %}">وارد شوید</a>
       </p>
     </section>
   </div>

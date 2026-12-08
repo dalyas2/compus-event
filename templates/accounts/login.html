@@ -1,16 +1,16 @@
 {% extends "base.html" %}
 
-{% block title %}Login | Campus Events{% endblock %}
+{% block title %}ورود | رویدادهای دانشگاه{% endblock %}
 
 {% block content %}
   <div class="auth-layout">
     <section class="auth-card" aria-labelledby="auth-title">
       <div class="auth-brand" aria-hidden="true">
         <span class="site-brand__icon"><i class="bi bi-calendar2-event-fill"></i></span>
-        <span>Campus Events</span>
+        <span>رویدادهای دانشگاه</span>
       </div>
-      <h1 class="auth-title" id="auth-title">Login</h1>
-      <p class="auth-intro">Welcome back. Sign in to explore campus events.</p>
+      <h1 class="auth-title" id="auth-title">ورود</h1>
+      <p class="auth-intro">برای مشاهده رویدادهای دانشگاه وارد حساب خود شوید.</p>
 
       <form method="post" class="auth-form">
         {% csrf_token %}
@@ -31,10 +31,10 @@
         {% if next %}
           <input type="hidden" name="next" value="{{ next }}">
         {% endif %}
-        <button class="btn btn-primary w-100" type="submit">Login</button>
+        <button class="btn btn-primary w-100" type="submit">ورود</button>
       </form>
       <p class="auth-switch mb-0">
-        Need an account? <a href="{% url 'signup' %}">Sign up</a>
+        حساب کاربری ندارید؟ <a href="{% url 'signup' %}">ثبت‌نام کنید</a>
       </p>
     </section>
   </div>

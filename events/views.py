@@ -1,5 +1,5 @@
 from django.contrib import messages
-from django.contrib.auth.decorators import login_required
+from django.core.paginator import Paginator
 from django.http import Http404
 from django.shortcuts import redirect, render
 from django.views.decorators.http import require_POST
@@ -9,6 +9,7 @@ from events.forms import EventForm
 from events.permissions import role_required
 from events.services.exceptions import (
     BusinessRuleError,
+    EventHasRegistrationsError,
     EventNotFoundError,
     PermissionDeniedError,
 )
@@ -24,6 +25,7 @@ from events.services.queries import (
 from events.services.event_service import (
     cancel_event as cancel_event_service,
     create_event,
+    delete_event as delete_event_service,
     update_event,
 )
 from events.services.registration_service import (
@@ -33,23 +35,27 @@ from events.services.registration_service import (
 )
 
 
-@login_required
 def event_list(request):
-    search = request.GET.get("search", "")
-    category = request.GET.get("category", "")
+    search = request.GET.get("search", "").strip()
+    category = request.GET.get("category", "").strip()
+    events = list_upcoming_events(
+        search=search or None,
+        category=category or None,
+    )
+    page_obj = Paginator(events, 6).get_page(request.GET.get("page"))
+    query_params = request.GET.copy()
+    query_params.pop("page", None)
     context = {
-        "events": list_upcoming_events(
-            search=search or None,
-            category=category or None,
-        ),
+        "events": page_obj,
+        "page_obj": page_obj,
         "categories": get_event_categories(),
         "search": search,
         "selected_category": category,
+        "query_params": query_params.urlencode(),
     }
     return render(request, "events/event_list.html", context)
 
 
-@login_required
 def event_detail(request, event_id):
     try:
         context = get_event_detail_data(request.user, event_id)
@@ -90,7 +96,7 @@ def register_for_event_view(request, event_id):
     except BusinessRuleError as error:
         messages.error(request, str(error))
     else:
-        messages.success(request, "You are registered for this event.")
+        messages.success(request, "ثبت‌نام شما برای این رویداد انجام شد.")
     return redirect("event_detail", event_id=event_id)
 
 
@@ -104,7 +110,7 @@ def cancel_registration_view(request, event_id):
     except BusinessRuleError as error:
         messages.error(request, str(error))
     else:
-        messages.success(request, "Your registration has been cancelled.")
+        messages.success(request, "ثبت‌نام شما لغو شد.")
     return redirect("event_detail", event_id=event_id)
 
 
@@ -117,7 +123,7 @@ def create_event_view(request):
         except BusinessRuleError as error:
             form.add_error(None, str(error))
         else:
-            messages.success(request, "Your event has been created.")
+            messages.success(request, "رویداد شما ایجاد شد.")
             return redirect("event_detail", event_id=event.pk)
     return render(request, "events/event_form.html", {"form": form})
 
@@ -156,7 +162,7 @@ def edit_event_view(request, event_id):
         except BusinessRuleError as error:
             form.add_error(None, str(error))
         else:
-            messages.success(request, "Your event has been updated.")
+            messages.success(request, "رویداد شما ویرایش شد.")
             return redirect("event_detail", event_id=updated_event.pk)
     return render(
         request,
@@ -182,7 +188,7 @@ def cancel_event_view(request, event_id):
     except BusinessRuleError as error:
         messages.error(request, str(error))
     else:
-        messages.success(request, "The event has been cancelled.")
+        messages.success(request, "رویداد لغو شد.")
     return redirect("my_events")
 
 

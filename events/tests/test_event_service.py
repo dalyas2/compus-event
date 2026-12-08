@@ -1,8 +1,10 @@
 from datetime import timedelta
 
+from django.db import IntegrityError, transaction
 from django.test import TestCase
 from django.utils import timezone
 
+from accounts.models import User
 from events.models import Registration
 from events.services.event_service import (
     create_event,
@@ -19,6 +21,73 @@ from events.tests.factories import make_event, make_organizer, make_student
 
 
 class EventServiceTests(TestCase):
+    def test_separate_django_admin_is_not_exposed_for_registrations(self):
+        admin_user = User.objects.create_superuser(
+            username="registration_admin",
+            email="registration-admin@example.com",
+            password="test-password",
+        )
+        organizer = make_organizer()
+        event = make_event(organizer, capacity=1)
+        student = make_student()
+        registration = register_for_event(student, event.pk)
+        self.client.force_login(admin_user)
+
+        response = self.client.get("/admin/")
+
+        self.assertRedirects(response, "/management/")
+        self.assertTrue(Registration.objects.filter(pk=registration.pk).exists())
+
+    def test_separate_django_admin_event_change_route_is_not_exposed(self):
+        admin_user = User.objects.create_superuser(
+            username="event_admin",
+            email="event-admin@example.com",
+            password="test-password",
+        )
+        organizer = make_organizer()
+        event = make_event(organizer, capacity=1)
+        student = make_student()
+        register_for_event(student, event.pk)
+        waiter = make_student()
+        register_for_event(waiter, event.pk)
+
+        self.client.force_login(admin_user)
+        response = self.client.post(
+            "/admin/events/event/{}/change/".format(event.pk),
+            {
+                "title": event.title,
+                "capacity": 3,
+                "start_time": event.start_time,
+                "end_time": event.end_time,
+                "category": event.category,
+                "location": event.location,
+                "organizer": organizer.pk,
+                "description": event.description,
+            },
+        )
+
+        event.refresh_from_db()
+        waiter_registration = Registration.objects.get(user=waiter, event=event)
+        self.assertEqual(event.capacity, 1)
+        self.assertEqual(
+            waiter_registration.status,
+            Registration.Status.WAITLISTED,
+        )
+        self.assertEqual(response.status_code, 404)
+
+    def test_invalid_registration_status_rejected_by_database(self):
+        organizer = make_organizer()
+        event = make_event(organizer)
+        student = make_student()
+
+        with self.assertRaises(IntegrityError):
+            with transaction.atomic():
+                Registration.objects.create(
+                    user=student,
+                    event=event,
+                    status="INVALID",
+                )
+
     def test_r6_cannot_reduce_capacity_below_confirmed(self):
         organizer = make_organizer()
         event = make_event(organizer, capacity=4)

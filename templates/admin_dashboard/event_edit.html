@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+
+{% block title %}ویرایش رویداد | رویدادهای دانشگاه{% endblock %}
+
+{% block content %}
+  <header class="section-heading management-heading">
+    <div>
+      <p class="eyebrow mb-2">مدیریت رویدادها</p>
+      <h1 class="page-heading">ویرایش رویداد</h1>
+      <p class="page-subtitle">{{ event.title }}</p>
+    </div>
+    <a class="btn btn-outline-secondary" href="{% url 'management_event_detail' event_id=event.pk %}">بازگشت به جزئیات</a>
+  </header>
+  <div class="management-layout">
+    {% include "admin_dashboard/_sidebar.html" %}
+    <section class="management-content">
+      <article class="management-detail-card">
+        {% if form.non_field_errors %}
+          <div class="alert alert-danger" role="alert">{{ form.non_field_errors }}</div>
+        {% endif %}
+        <form method="post" class="event-form">
+          {% csrf_token %}
+          <div class="event-form-grid">
+            {% for field in form %}
+              <div class="form-field{% if field.name == 'title' or field.name == 'description' or field.name == 'location' %} form-field--full{% endif %}">
+                <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                {{ field }}
+                {% for error in field.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+              </div>
+            {% endfor %}
+          </div>
+          <div class="event-form-actions">
+            <button class="btn btn-primary" type="submit">ذخیره تغییرات</button>
+            <a class="btn btn-outline-secondary" href="{% url 'management_event_detail' event_id=event.pk %}">انصراف</a>
+          </div>
+        </form>
+      </article>
+    </section>
+  </div>
+{% endblock %}

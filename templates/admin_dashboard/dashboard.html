@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+
+{% block title %}داشبورد مدیریت | رویدادهای دانشگاه{% endblock %}
+
+{% block content %}
+  <header class="section-heading management-heading">
+    <div>
+      <p class="eyebrow mb-2">مدیریت سامانه</p>
+      <h1 class="page-heading">نمای کلی</h1>
+      <p class="page-subtitle">آمار کاربران و رویدادهای سامانه</p>
+    </div>
+  </header>
+
+  <div class="management-layout">
+    {% include "admin_dashboard/_sidebar.html" %}
+    <section class="management-content" aria-label="آمار سامانه">
+      <div class="management-stat-grid">
+        <article class="management-stat-card">
+          <span>همه کاربران</span>
+          <strong><bdi dir="ltr">{{ total_users }}</bdi></strong>
+          <a href="{% url 'management_users' %}">مدیریت کاربران</a>
+        </article>
+        <article class="management-stat-card">
+          <span>دانشجویان</span>
+          <strong><bdi dir="ltr">{{ student_count }}</bdi></strong>
+        </article>
+        <article class="management-stat-card">
+          <span>برگزارکنندگان</span>
+          <strong><bdi dir="ltr">{{ organizer_count }}</bdi></strong>
+        </article>
+        <article class="management-stat-card">
+          <span>مدیران</span>
+          <strong><bdi dir="ltr">{{ admin_count }}</bdi></strong>
+        </article>
+        <article class="management-stat-card">
+          <span>همه رویدادها</span>
+          <strong><bdi dir="ltr">{{ total_events }}</bdi></strong>
+          <a href="{% url 'management_events' %}">مدیریت رویدادها</a>
+        </article>
+        <article class="management-stat-card">
+          <span>منتشرشده</span>
+          <strong><bdi dir="ltr">{{ published_events }}</bdi></strong>
+        </article>
+        <article class="management-stat-card management-stat-card--muted">
+          <span>لغوشده</span>
+          <strong><bdi dir="ltr">{{ cancelled_events }}</bdi></strong>
+        </article>
+      </div>
+    </section>
+  </div>
+{% endblock %}

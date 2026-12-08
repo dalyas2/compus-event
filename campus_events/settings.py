@@ -10,7 +10,25 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 load_dotenv(BASE_DIR / ".env.local", encoding="utf-8-sig")
 load_dotenv(BASE_DIR / ".env", encoding="utf-8-sig")
 
-DEBUG = os.environ.get("DEBUG", "False").strip().lower() in ("1", "true", "yes", "on")
+
+def _env_bool(name, default=False):
+    value = os.getenv(name)
+    if value is None:
+        return default
+    return value.strip().lower() in ("1", "true", "yes", "on")
+
+
+def _env_int(name, default=0):
+    value = os.getenv(name)
+    if value is None:
+        return default
+    try:
+        return max(int(value.strip()), 0)
+    except ValueError:
+        return default
+
+
+DEBUG = _env_bool("DEBUG", False)
 
 SECRET_KEY = os.getenv("SECRET_KEY", "").strip()
 if not SECRET_KEY:
@@ -106,7 +124,7 @@ AUTH_PASSWORD_VALIDATORS = [
     },
 ]
 
-LANGUAGE_CODE = "en-us"
+LANGUAGE_CODE = "fa"
 TIME_ZONE = os.getenv("TIME_ZONE", "UTC")
 USE_I18N = True
 USE_TZ = True
@@ -130,3 +148,16 @@ CSRF_TRUSTED_ORIGINS = [
     for origin in os.getenv("CSRF_TRUSTED_ORIGINS", "").split(",")
     if origin.strip()
 ]
+
+SECURE_SSL_REDIRECT = _env_bool("SECURE_SSL_REDIRECT", not DEBUG)
+SESSION_COOKIE_SECURE = _env_bool("SESSION_COOKIE_SECURE", not DEBUG)
+CSRF_COOKIE_SECURE = _env_bool("CSRF_COOKIE_SECURE", not DEBUG)
+SECURE_HSTS_SECONDS = _env_int("SECURE_HSTS_SECONDS", 0)
+SECURE_CONTENT_TYPE_NOSNIFF = _env_bool(
+    "SECURE_CONTENT_TYPE_NOSNIFF",
+    True,
+)
+
+proxy_header = os.getenv("SECURE_PROXY_SSL_HEADER", "").strip()
+if proxy_header:
+    SECURE_PROXY_SSL_HEADER = (proxy_header, "https")

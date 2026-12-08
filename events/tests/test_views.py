@@ -29,13 +29,85 @@ def valid_event_form_data(**overrides):
 
 
 class EventViewTests(TestCase):
-    def test_anonymous_user_is_redirected_to_login(self):
+    @override_settings(SECURE_SSL_REDIRECT=False)
+    def test_anonymous_user_can_access_public_homepage(self):
+        response = self.client.get(reverse("home"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertTemplateUsed(response, "home.html")
+        self.assertContains(response, reverse("event_list"))
+        self.assertContains(response, reverse("login"))
+        self.assertContains(response, reverse("signup"))
+
+    @override_settings(SECURE_SSL_REDIRECT=False)
+    def test_authenticated_users_can_access_public_homepage_with_role_navigation(self):
+        student = make_student()
+        self.client.force_login(student)
+        student_response = self.client.get(reverse("home"))
+
+        self.assertEqual(student_response.status_code, 200)
+        self.assertContains(student_response, reverse("my_events"))
+        self.assertContains(student_response, reverse("event_list"))
+        self.assertContains(student_response, reverse("logout"))
+        self.assertNotContains(student_response, reverse("management_dashboard"))
+
+        organizer = make_organizer()
+        self.client.force_login(organizer)
+        organizer_response = self.client.get(reverse("home"))
+        self.assertContains(organizer_response, reverse("create_event"))
+        self.assertContains(organizer_response, reverse("my_events"))
+
+        admin_user = User.objects.create_superuser(
+            username="homepage_admin",
+            email="homepage-admin@example.com",
+            password="test-password",
+        )
+        self.client.force_login(admin_user)
+        admin_response = self.client.get(reverse("home"))
+        self.assertContains(admin_response, reverse("management_dashboard"))
+        self.assertContains(admin_response, "داشبورد مدیریت")
+
+    @override_settings(SECURE_SSL_REDIRECT=False)
+    def test_anonymous_user_can_access_public_event_list(self):
         response = self.client.get(reverse("event_list"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, reverse("login"))
+        self.assertContains(response, reverse("event_list"))
+
+    @override_settings(SECURE_SSL_REDIRECT=False)
+    def test_anonymous_user_can_view_public_event_detail_without_registration_data(self):
+        event = make_event(make_organizer())
+        registrant = make_student()
+        register_for_event(registrant, event.pk)
+
+        response = self.client.get(
+            reverse("event_detail", kwargs={"event_id": event.pk}),
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, event.title)
+        self.assertNotContains(response, registrant.username)
+        self.assertNotContains(response, registrant.email)
+        self.assertNotContains(response, "وضعیت ثبت‌نام")
+        self.assertNotContains(response, "register/")
+        self.assertContains(response, reverse("login"))
+
+    def test_anonymous_user_must_log_in_before_registering(self):
+        event = make_event(make_organizer())
+
+        response = self.client.post(
+            reverse("register_for_event", kwargs={"event_id": event.pk}),
+        )
 
         self.assertRedirects(
             response,
-            f"{reverse('login')}?next={reverse('event_list')}",
+            "{}?next={}".format(
+                reverse("login"),
+                reverse("register_for_event", kwargs={"event_id": event.pk}),
+            ),
         )
+        self.assertFalse(Registration.objects.filter(event=event).exists())
 
     def test_organizer_and_admin_get_403_on_register(self):
         event = make_event(make_organizer())
@@ -77,7 +149,7 @@ class EventViewTests(TestCase):
         detail_response = self.client.get(
             reverse("event_detail", kwargs={"event_id": event.pk}),
         )
-        self.assertContains(detail_response, "Waitlisted #1")
+        self.assertContains(detail_response, "لیست انتظار #1")
 
     def test_student_duplicate_registration_shows_error_without_duplicate_row(self):
         event = make_event(make_organizer())
@@ -97,7 +169,7 @@ class EventViewTests(TestCase):
         )
         self.assertContains(
             second_response,
-            "You already have a registration for this event.",
+            "شما پیش‌تر برای این رویداد ثبت‌نام کرده‌اید.",
         )
         self.assertContains(second_response, "alert-danger")
         self.assertEqual(
@@ -123,7 +195,7 @@ class EventViewTests(TestCase):
         )
         self.assertContains(
             event_detail_response,
-            "We couldn't find that page",
+            "این صفحه پیدا نشد",
             status_code=404,
         )
 
@@ -156,7 +228,7 @@ class EventViewTests(TestCase):
             ),
         )
 
-        self.assertContains(response, "End time must be after start time.")
+        self.assertContains(response, "زمان پایان باید پس از زمان شروع باشد.")
         self.assertFalse(Event.objects.filter(title="Organizer event").exists())
 
     def test_search_filters_by_title(self):
@@ -172,6 +244,45 @@ class EventViewTests(TestCase):
 
         self.assertContains(response, matching.title)
         self.assertNotContains(response, nonmatching.title)
+
+    def test_public_event_list_paginates_six_and_preserves_filters(self):
+        organizer = make_organizer()
+        for index in range(13):
+            make_event(
+                organizer,
+                title="Public workshop {:02d}".format(index),
+                category=Event.Category.WORKSHOP,
+            )
+
+        response = self.client.get(
+            reverse("event_list"),
+            {"search": "Public", "category": Event.Category.WORKSHOP},
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(response.context["page_obj"].object_list), 6)
+        self.assertContains(response, 'aria-current="page"')
+        self.assertContains(
+            response,
+            "?search=Public&amp;category=WORKSHOP&amp;page=2",
+        )
+
+        invalid_page = self.client.get(
+            reverse("event_list"),
+            {"page": "not-a-number"},
+        )
+        self.assertEqual(invalid_page.context["page_obj"].number, 1)
+
+        last_page = self.client.get(reverse("event_list"), {"page": "999"})
+        self.assertEqual(last_page.context["page_obj"].number, 3)
+
+    def test_cancelled_events_are_not_publicly_listed(self):
+        organizer = make_organizer()
+        event = make_event(organizer, title="Cancelled public event")
+        cancel_event(organizer, event.pk)
+
+        response = self.client.get(reverse("event_list"))
+
+        self.assertNotContains(response, event.title)
 
     def test_category_filter_filters_events(self):
         organizer = make_organizer()
@@ -215,7 +326,7 @@ class EventViewTests(TestCase):
 
         response = self.client.get(reverse("my_events"))
 
-        self.assertContains(response, "Waitlisted #1")
+        self.assertContains(response, "لیست انتظار #1")
 
     def test_student_gets_403_on_create_event(self):
         self.client.force_login(make_student())
@@ -223,7 +334,7 @@ class EventViewTests(TestCase):
         response = self.client.get(reverse("create_event"))
 
         self.assertEqual(response.status_code, 403)
-        self.assertContains(response, "Access denied", status_code=403)
+        self.assertContains(response, "دسترسی غیرمجاز", status_code=403)
 
     def test_organizer_cannot_open_another_organizers_edit_or_attendees_pages(self):
         owner = make_organizer()
@@ -288,7 +399,7 @@ class EventViewTests(TestCase):
         event.refresh_from_db()
         self.assertContains(
             response,
-            "Capacity cannot be lower than the number of confirmed registrations.",
+            "ظرفیت نمی‌تواند از تعداد ثبت‌نام‌های تأییدشده کمتر باشد.",
         )
         self.assertEqual(event.capacity, 4)
         self.assertEqual(
@@ -317,7 +428,7 @@ class EventViewTests(TestCase):
 
         self.assertNotContains(event_list_response, event.title)
         self.assertContains(my_events_response, event.title)
-        self.assertContains(my_events_response, "Cancelled")
+        self.assertContains(my_events_response, "رویداد لغوشده")
 
     def test_organizer_my_events_shows_registration_counts_and_cancelled_badge(self):
         organizer = make_organizer()
@@ -329,9 +440,9 @@ class EventViewTests(TestCase):
 
         response = self.client.get(reverse("my_events"))
 
-        self.assertContains(response, "1 / 1 confirmed")
-        self.assertContains(response, "1 waitlisted")
-        self.assertContains(response, "Cancelled")
+        self.assertContains(response, "<bdi dir=\"ltr\">1 / 1</bdi> تأییدشده")
+        self.assertContains(response, "<bdi dir=\"ltr\">1</bdi> در لیست انتظار")
+        self.assertContains(response, "لغوشده")
 
     def test_attendees_page_displays_waitlist_in_order_with_positions(self):
         organizer = make_organizer()
@@ -365,30 +476,30 @@ class EventViewTests(TestCase):
         student_response = self.client.get(
             reverse("event_detail", kwargs={"event_id": event.pk}),
         )
-        self.assertContains(student_response, "Remaining capacity")
+        self.assertContains(student_response, "ظرفیت باقی‌مانده")
         self.assertContains(
             student_response,
-            '<strong class="registration-capacity__remaining">2 spots remaining</strong>',
+            '<strong class="registration-capacity__remaining"><bdi dir="ltr">2</bdi> جای خالی</strong>',
             html=True,
         )
-        self.assertContains(student_response, "Registration status")
-        self.assertNotContains(student_response, ">Attendees</a>")
+        self.assertContains(student_response, "وضعیت ثبت‌نام")
+        self.assertNotContains(student_response, ">شرکت‌کنندگان</a>")
 
         self.client.force_login(organizer)
         organizer_response = self.client.get(
             reverse("event_detail", kwargs={"event_id": event.pk}),
         )
-        self.assertContains(organizer_response, "Remaining capacity")
-        self.assertContains(organizer_response, ">Edit</a>")
-        self.assertContains(organizer_response, ">Attendees</a>")
-        self.assertNotContains(organizer_response, "Registration status")
+        self.assertContains(organizer_response, "ظرفیت باقی‌مانده")
+        self.assertContains(organizer_response, ">ویرایش</a>")
+        self.assertContains(organizer_response, ">شرکت‌کنندگان</a>")
+        self.assertNotContains(organizer_response, "وضعیت ثبت‌نام")
 
         self.client.force_login(make_organizer())
         other_organizer_response = self.client.get(
             reverse("event_detail", kwargs={"event_id": event.pk}),
         )
-        self.assertNotContains(other_organizer_response, ">Edit</a>")
-        self.assertNotContains(other_organizer_response, ">Attendees</a>")
+        self.assertNotContains(other_organizer_response, ">ویرایش</a>")
+        self.assertNotContains(other_organizer_response, ">شرکت‌کنندگان</a>")
 
     def test_organizer_events_are_ordered_by_start_time_descending(self):
         organizer = make_organizer()

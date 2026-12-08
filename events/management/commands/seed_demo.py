@@ -1,6 +1,8 @@
+import os
 from datetime import timedelta
 
 from django.core.management.base import BaseCommand, CommandError
+from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
 
@@ -24,6 +26,18 @@ class Command(BaseCommand):
     help = "Create or refresh demo users, events, and registrations."
 
     def handle(self, *args, **options):
+        allow_demo = os.getenv("ALLOW_DEMO_DATA", "").strip().lower() in (
+            "1",
+            "true",
+            "yes",
+            "on",
+        )
+        if not settings.DEBUG and not allow_demo:
+            raise CommandError(
+                "seed_demo is disabled in production. "
+                "Set ALLOW_DEMO_DATA=True only for an explicit demo environment."
+            )
+
         with transaction.atomic():
             users = {
                 username: self._ensure_user(username, email, role)
@@ -36,75 +50,75 @@ class Command(BaseCommand):
             now = timezone.now()
             events = (
                 {
-                    "title": "Demo: Full Workshop",
-                    "description": "A workshop with one confirmed place and a waitlist.",
+                    "title": "کارگاه کامل نمونه",
+                    "description": "کارگاهی با یک جایگاه تأییدشده و فهرست انتظار.",
                     "category": Event.Category.WORKSHOP,
                     "start_time": now + timedelta(days=30),
                     "end_time": now + timedelta(days=30, hours=2),
-                    "location": "Engineering Building",
+                    "location": "ساختمان مهندسی",
                     "capacity": 1,
                 },
                 {
-                    "title": "Demo: Open Seminar",
-                    "description": "A seminar with plenty of available places.",
+                    "title": "سمینار آزاد نمونه",
+                    "description": "سمیناری با ظرفیت خالی فراوان.",
                     "category": Event.Category.SEMINAR,
                     "start_time": now + timedelta(days=45),
                     "end_time": now + timedelta(days=45, hours=2),
-                    "location": "Lecture Hall A",
+                    "location": "تالار سخنرانی الف",
                     "capacity": 80,
                 },
                 {
-                    "title": "Demo: Cancelled Competition",
-                    "description": "Cancelled, while retaining its student registration.",
+                    "title": "مسابقه لغوشده نمونه",
+                    "description": "رویدادی لغوشده که ثبت‌نام دانشجو در آن حفظ شده است.",
                     "category": Event.Category.COMPETITION,
                     "start_time": now + timedelta(days=50),
                     "end_time": now + timedelta(days=50, hours=3),
-                    "location": "Student Center",
+                    "location": "مرکز دانشجویی",
                     "capacity": 30,
                 },
                 {
-                    "title": "Demo: Started Scientific Visit",
-                    "description": "An event that has already started.",
+                    "title": "بازدید علمی آغازشده نمونه",
+                    "description": "رویدادی که زمان شروع آن گذشته است.",
                     "category": Event.Category.SCIENTIFIC_VISIT,
                     "start_time": now + timedelta(days=60),
                     "end_time": now + timedelta(days=60, hours=4),
-                    "location": "Research Campus",
+                    "location": "پردیس پژوهشی",
                     "capacity": 20,
                 },
                 {
-                    "title": "Demo: Campus Networking",
-                    "description": "A campus networking event.",
+                    "title": "گردهمایی ارتباطات دانشگاهی",
+                    "description": "گردهمایی برای گسترش ارتباطات دانشگاهی.",
                     "category": Event.Category.OTHER,
                     "start_time": now + timedelta(days=75),
                     "end_time": now + timedelta(days=75, hours=2),
-                    "location": "Main Atrium",
+                    "location": "سرسرای اصلی",
                     "capacity": 60,
                 },
                 {
-                    "title": "Demo: Design Workshop",
-                    "description": "A practical design workshop.",
+                    "title": "کارگاه طراحی نمونه",
+                    "description": "کارگاهی عملی برای آشنایی با طراحی.",
                     "category": Event.Category.WORKSHOP,
                     "start_time": now + timedelta(days=90),
                     "end_time": now + timedelta(days=90, hours=2),
-                    "location": "Design Studio",
+                    "location": "کارگاه طراحی",
                     "capacity": 25,
                 },
                 {
-                    "title": "Demo: Student Seminar",
-                    "description": "A student-led seminar.",
+                    "title": "سمینار دانشجویی نمونه",
+                    "description": "سمیناری با ارائه دانشجویان.",
                     "category": Event.Category.SEMINAR,
                     "start_time": now + timedelta(days=105),
                     "end_time": now + timedelta(days=105, hours=2),
-                    "location": "Lecture Hall B",
+                    "location": "تالار سخنرانی ب",
                     "capacity": 45,
                 },
                 {
-                    "title": "Demo: Coding Competition",
-                    "description": "An upcoming coding competition.",
+                    "title": "مسابقه برنامه‌نویسی نمونه",
+                    "description": "مسابقه‌ای برای سنجش مهارت برنامه‌نویسی.",
                     "category": Event.Category.COMPETITION,
                     "start_time": now + timedelta(days=120),
                     "end_time": now + timedelta(days=120, hours=5),
-                    "location": "Computing Lab",
+                    "location": "آزمایشگاه رایانه",
                     "capacity": 40,
                 },
             )
@@ -113,7 +127,7 @@ class Command(BaseCommand):
                 for event_data in events
             }
 
-            started_event = seeded_events["Demo: Started Scientific Visit"]
+            started_event = seeded_events["بازدید علمی آغازشده نمونه"]
             self._ensure_registration(student, started_event)
             update_event(
                 organizer,
@@ -122,18 +136,23 @@ class Command(BaseCommand):
                 end_time=now + timedelta(hours=2),
             )
 
-            full_event = seeded_events["Demo: Full Workshop"]
+            full_event = seeded_events["کارگاه کامل نمونه"]
             self._ensure_registration(student, full_event)
             self._ensure_registration(second_student, full_event)
 
-            cancelled_event = seeded_events["Demo: Cancelled Competition"]
+            cancelled_event = seeded_events["مسابقه لغوشده نمونه"]
             self._ensure_registration(student, cancelled_event)
             if not cancelled_event.is_cancelled:
                 cancel_event(organizer, cancelled_event.pk)
 
         self.stdout.write("Demo accounts (password for all: {}):".format(DEMO_PASSWORD))
+        role_names = {
+            User.Role.ADMIN: "Admin",
+            User.Role.ORGANIZER: "Organizer",
+            User.Role.STUDENT: "Student",
+        }
         for username, _email, role in DEMO_ACCOUNTS:
-            self.stdout.write("  {} ({})".format(username, role.label))
+            self.stdout.write("  {} ({})".format(username, role_names[role]))
 
     def _ensure_user(self, username, email, role):
         user = User.objects.filter(username=username).first()
@@ -172,8 +191,7 @@ class Command(BaseCommand):
             return create_event(organizer, **event_data)
         if event.organizer_id != organizer.pk:
             raise CommandError(
-                "A demo event title is already used by another organizer: "
-                "{}".format(event.title)
+                "A demo event title is already used by another organizer."
             )
         if event.is_cancelled:
             return event

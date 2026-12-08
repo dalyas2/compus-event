@@ -1,15 +1,15 @@
 {% extends "base.html" %}
 
-{% block title %}My Events | Campus Events{% endblock %}
+{% block title %}رویدادهای من | رویدادهای دانشگاه{% endblock %}
 
 {% block content %}
   <header class="section-heading">
     <div>
-      <p class="eyebrow mb-2">Organizer dashboard</p>
-      <h1 class="page-heading">My Events</h1>
+      <p class="eyebrow mb-2">مدیریت برگزارکننده</p>
+      <h1 class="page-heading">رویدادهای من</h1>
     </div>
     <a class="btn btn-primary" href="{% url 'create_event' %}">
-      <i class="bi bi-plus-lg me-2" aria-hidden="true"></i>Create event
+      <i class="bi bi-plus-lg me-2" aria-hidden="true"></i>ایجاد رویداد
     </a>
   </header>
 
@@ -23,23 +23,23 @@
             </h2>
             <p class="organizer-event-card__date">
               <i class="bi bi-calendar3" aria-hidden="true"></i>
-              {{ event.start_time|date:"M j, Y, P" }}
+              <bdi dir="ltr">{{ event.start_time|date:"Y/m/d - H:i" }}</bdi>
             </p>
           </div>
           {% if event.is_cancelled %}
-            <span class="status-badge status-cancelled">Cancelled</span>
+            <span class="status-badge status-cancelled">لغوشده</span>
           {% endif %}
         </div>
 
         <div class="organizer-event-capacity">
           <div class="organizer-event-capacity__meta">
-            <span>{{ event.confirmed_count }} / {{ event.capacity }} confirmed</span>
-            <span>{{ event.waitlist_count }} waitlisted</span>
+            <span><bdi dir="ltr">{{ event.confirmed_count }} / {{ event.capacity }}</bdi> تأییدشده</span>
+            <span><bdi dir="ltr">{{ event.waitlist_count }}</bdi> در لیست انتظار</span>
           </div>
           <div
             class="progress event-capacity__track"
             role="progressbar"
-            aria-label="Capacity used"
+            aria-label="ظرفیت تکمیل‌شده"
             aria-valuenow="{{ event.capacity_percentage|floatformat:0 }}"
             aria-valuemin="0"
             aria-valuemax="100">
@@ -50,8 +50,8 @@
         </div>
 
         <div class="organizer-event-card__actions">
-          <a class="btn btn-outline-primary btn-sm" href="{% url 'edit_event' event_id=event.pk %}">Edit</a>
-          <a class="btn btn-outline-secondary btn-sm" href="{% url 'event_attendees' event_id=event.pk %}">Attendees</a>
+          <a class="btn btn-outline-primary btn-sm" href="{% url 'edit_event' event_id=event.pk %}">ویرایش</a>
+          <a class="btn btn-outline-secondary btn-sm" href="{% url 'event_attendees' event_id=event.pk %}">شرکت‌کنندگان</a>
         </div>
       </article>
     {% empty %}
@@ -59,9 +59,9 @@
         <span class="empty-state__icon" aria-hidden="true">
           <i class="bi bi-calendar2-plus"></i>
         </span>
-        <h2 class="h5">No events created yet</h2>
-        <p>You have not created any events yet.</p>
-        <a class="btn btn-primary mt-3" href="{% url 'create_event' %}">Create event</a>
+        <h2 class="h5">هنوز رویدادی ایجاد نکرده‌اید</h2>
+        <p>در حال حاضر رویدادی برای شما ثبت نشده است.</p>
+        <a class="btn btn-primary mt-3" href="{% url 'create_event' %}">ایجاد رویداد</a>
       </div>
     {% endfor %}
   </div>
