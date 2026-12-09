@@ -43,4 +43,5 @@ jobs:
         env:
           SECRET_KEY: ci-only-dummy-secret-key
           DEBUG: "False"
+          SECURE_SSL_REDIRECT: "False"
           DATABASE_URL: postgres://campus_events:ci_test_password@localhost:5432/campus_events_test
