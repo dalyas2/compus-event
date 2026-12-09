@@ -87,7 +87,6 @@ Cancelling a registration deletes it (or marks it cancelled) and runs R3.
 - Concurrency tests must run against PostgreSQL (SQLite ignores row locks).
 
 ## Access control (enforced on the server)
-
 - Student: list/search/filter events, register, cancel own registration, see own
   registrations and waitlist position.
 - Organizer: create events, edit/cancel ONLY events they own, see attendee list and waiting list (in order) of their own events.
