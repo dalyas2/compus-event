@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% load static %}
+{% load jalali_tags %}
+
+{% block title %}اعلان‌ها | رویدادهای دانشگاه{% endblock %}
+
+{% block hero %}
+  <div class="page-banner" data-spotlight>
+    <span class="spotlight-lines" aria-hidden="true"></span>
+    <div class="container site-container">
+  <header class="section-heading">
+    <h1 class="page-heading">اعلان‌ها</h1>
+    {% if unread_notifications %}
+      <form method="post">
+        {% csrf_token %}
+        <button class="btn btn-outline-primary" type="submit">علامت‌گذاری همه به‌عنوان خوانده‌شده</button>
+      </form>
+    {% endif %}
+  </header>
+    </div>
+  </div>
+{% endblock %}
+
+{% block content %}
+  <div class="notification-list">
+    {% for notification in page_obj %}
+      <article class="notification notification--{{ notification.kind|lower }}{% if not notification.is_read %} is-unread{% endif %}">
+        <i class="bi {% if notification.kind == 'PROMOTED' %}bi-check-circle{% elif notification.kind == 'CANCELLED' %}bi-x-octagon{% elif notification.kind == 'UPDATED' %}bi-clock-history{% elif notification.kind == 'ANNOUNCEMENT' %}bi-megaphone{% else %}bi-person-check{% endif %}" aria-hidden="true"></i>
+        <div>
+          <h2>{{ notification.title }}{% if not notification.is_read %}<span class="visually-hidden"> (خوانده‌نشده)</span>{% endif %}</h2>
+          {% if notification.body %}<p>{{ notification.body|linebreaksbr }}</p>{% endif %}
+          <footer>
+            <time datetime="{{ notification.created_at|date:'c' }}">{{ notification.created_at|jdatetime }}</time>
+            {% if notification.event_id %}<a href="{% url 'event_detail' event_id=notification.event_id %}">دیدن رویداد</a>{% endif %}
+          </footer>
+        </div>
+      </article>
+    {% empty %}
+      <div class="empty-state">
+        <span class="empty-state__icon" aria-hidden="true"><i class="bi bi-bell"></i></span>
+        <h2 class="h5">اعلانی ندارید</h2>
+        <p>تغییر زمان، لغو رویداد و باز شدن جا در لیست انتظار اینجا خبر داده می‌شود.</p>
+      </div>
+    {% endfor %}
+  </div>
+  {% include "events/_pagination.html" %}
+{% endblock %}

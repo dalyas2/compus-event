@@ -3,12 +3,12 @@
 {% block title %}ثبت‌نام | رویدادهای دانشگاه{% endblock %}
 
 {% block content %}
-  <div class="auth-layout">
+  <div class="auth-layout auth-layout--split">
+    <div class="auth-art" aria-hidden="true" data-spotlight>
+      <span class="spotlight-lines"></span>
+      <p>رویدادهای علمی و دانشجویی دانشگاه</p>
+    </div>
     <section class="auth-card" aria-labelledby="auth-title">
-      <div class="auth-brand" aria-hidden="true">
-        <span class="site-brand__icon"><i class="bi bi-calendar2-event-fill"></i></span>
-        <span>رویدادهای دانشگاه</span>
-      </div>
       <h1 class="auth-title" id="auth-title">ایجاد حساب کاربری</h1>
       <p class="auth-intro">به جمع دانشگاه بپیوندید و رویداد بعدی خود را پیدا کنید.</p>
 
@@ -29,7 +29,7 @@
               {% endfor %}
             </div>
           {% else %}
-            <div class="mb-3">
+            <div class="mb-3{% if field.name == 'first_name' or field.name == 'last_name' %} auth-half{% endif %}">
               <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
               {{ field }}
               {% if field.help_text %}

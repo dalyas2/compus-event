@@ -1,0 +1,43 @@
+{% load jalali_tags %}
+<article class="event-card {{ event.category_css_class }}">
+  <div class="event-card__cover" data-light style="view-transition-name: event-{{ event.pk|stringformat:'d' }}">
+    <img src="{{ event|cover }}" alt="" width="800" height="600" loading="lazy">
+    <span class="event-card__category">{{ event.get_category_display }}</span>
+    {% if user.role == "STUDENT" %}
+      <form class="event-card__save" method="post" action="{% url 'toggle_saved_event' event_id=event.pk %}">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+        <button type="submit" aria-label="{% if event.is_saved %}برداشتن از ذخیره‌ها{% else %}ذخیره رویداد{% endif %}">
+          <i class="bi {% if event.is_saved %}bi-bookmark-fill{% else %}bi-bookmark{% endif %}" aria-hidden="true"></i>
+        </button>
+      </form>
+    {% endif %}
+  </div>
+  <div class="event-card__body">
+    {% date_leaf event.start_time %}
+    <div class="event-card__text">
+      <h2 class="event-card__title">
+        <a class="stretched-link" href="{% url 'event_detail' event_id=event.pk %}">{{ event.title }}</a>
+      </h2>
+      <p class="event-card__place">
+        <span>ساعت {{ event.start_time|jtime }}</span>
+        <span>{{ event.location }}</span>
+      </p>
+    </div>
+  </div>
+  <div class="event-card__foot">
+    {% if event.own_status == "CONFIRMED" %}
+      <span class="card-state card-state--ok"><i class="bi bi-check-lg" aria-hidden="true"></i>ثبت‌نام کرده‌اید</span>
+    {% elif event.own_status == "WAITLISTED" %}
+      <span class="card-state card-state--wait"><i class="bi bi-hourglass-split" aria-hidden="true"></i>در لیست انتظارید</span>
+    {% elif event.registration_over %}
+      <span class="card-state">ثبت‌نام بسته است</span>
+    {% elif event.is_full %}
+      <span class="card-state card-state--wait">تکمیل، با لیست انتظار</span>
+    {% else %}
+      <span class="card-state"><bdi dir="ltr">{{ event.remaining_capacity }}</bdi> جای خالی</span>
+    {% endif %}
+    <span class="event-card__until">{{ event.start_time|days_until|default:"برگزارشده" }}</span>
+    {% include "events/_capacity_bar.html" %}
+  </div>
+</article>

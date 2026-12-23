@@ -2,7 +2,8 @@ from django.db import transaction
 from django.utils import timezone
 
 from accounts.models import User
-from events.models import Event, Registration
+from events.jalali import format_jalali
+from events.models import Event, Notification, Registration
 from events.services.exceptions import (
     CapacityBelowConfirmedError,
     EventCancelledError,
@@ -11,6 +12,7 @@ from events.services.exceptions import (
     InvalidEventDataError,
     PermissionDeniedError,
 )
+from events.services.notification_service import notify
 from events.services.registration_service import promote_from_waitlist
 
 
@@ -22,6 +24,8 @@ _EDITABLE_EVENT_FIELDS = {
     "end_time",
     "location",
     "capacity",
+    "registration_deadline",
+    "online_url",
 }
 
 
@@ -40,6 +44,33 @@ def _require_event_manager(user, event):
         return
     _require_organizer(user)
     _require_event_owner(user, event)
+
+
+def _validate_deadline(deadline, start_time):
+    """Enforce the R8 precondition that registration closes no later than the start."""
+    if deadline is not None and deadline > start_time:
+        raise InvalidEventDataError("مهلت ثبت‌نام باید پیش از شروع رویداد باشد.")
+
+
+def _registered_users(event):
+    return User.objects.filter(registrations__event=event, is_active=True)
+
+
+def _notify_schedule_change(event, old_start, old_end, old_location):
+    """Tell registrants when the time or place of an upcoming event changes."""
+    changes = []
+    if (event.start_time, event.end_time) != (old_start, old_end):
+        changes.append(f"زمان جدید: {format_jalali(event.start_time)}")
+    if event.location != old_location:
+        changes.append(f"مکان جدید: {event.location}")
+    if changes and not event.is_cancelled and event.end_time > timezone.now():
+        notify(
+            _registered_users(event),
+            Notification.Kind.UPDATED,
+            f"برنامه «{event.title}» تغییر کرد",
+            "\n".join(changes),
+            event=event,
+        )
 
 
 def create_event(organizer, **data):
@@ -72,11 +103,12 @@ def create_event(organizer, **data):
             "رویداد باید در آینده آغاز شود."
         )
 
+    _validate_deadline(data.get("registration_deadline"), start_time)
     return Event.objects.create(organizer=organizer, **data)
 
 
-def update_event(organizer, event_id, **data):
-    """Enforce organizer/admin access, validation, R3 promotion, and R6."""
+def update_event(organizer, event_id, *, notify_registrants=True, **data):
+    """Enforce organizer/admin access, validation, R3 promotion, R6, and R8."""
     if getattr(organizer, "role", None) not in (
         User.Role.ORGANIZER,
         User.Role.ADMIN,
@@ -108,7 +140,13 @@ def update_event(organizer, event_id, **data):
         if not valid_times:
             raise InvalidEventDataError("زمان پایان باید پس از زمان شروع باشد.")
 
+        _validate_deadline(
+            data.get("registration_deadline", event.registration_deadline),
+            start_time,
+        )
+
         old_capacity = event.capacity
+        old_schedule = (event.start_time, event.end_time, event.location)
         new_capacity = data.get("capacity", old_capacity)
         if not isinstance(new_capacity, int) or isinstance(new_capacity, bool):
             raise InvalidEventDataError("ظرفیت باید عددی صحیح و مثبت باشد.")
@@ -127,26 +165,37 @@ def update_event(organizer, event_id, **data):
             setattr(event, field, value)
         event.save()
 
+        if notify_registrants:
+            _notify_schedule_change(event, *old_schedule)
         if new_capacity > old_capacity and not event.is_cancelled:
             promote_from_waitlist(event)
         return event
 
 
 def cancel_event(organizer, event_id):
-    """Enforce organizer ownership and R7 while cancelling an event."""
-    _require_organizer(organizer)
+    """Enforce organizer ownership or admin access and R7 while cancelling an event."""
+    if getattr(organizer, "role", None) != User.Role.ADMIN:
+        _require_organizer(organizer)
 
     with transaction.atomic():
         try:
             event = Event.objects.select_for_update().get(pk=event_id)
         except Event.DoesNotExist as error:
             raise EventNotFoundError("رویداد پیدا نشد.") from error
-        _require_event_owner(organizer, event)
+        _require_event_manager(organizer, event)
         if event.is_cancelled:
             raise EventCancelledError("این رویداد قبلاً لغو شده است.")
 
         event.is_cancelled = True
         event.save(update_fields=("is_cancelled",))
+        if event.end_time > timezone.now():
+            notify(
+                _registered_users(event),
+                Notification.Kind.CANCELLED,
+                f"رویداد «{event.title}» لغو شد",
+                "این رویداد برگزار نخواهد شد.",
+                event=event,
+            )
         return event
 
 
@@ -169,3 +218,24 @@ def delete_event(admin_user, event_id):
         title = event.title
         event.delete()
         return title
+
+
+def announce_to_registrants(organizer, event_id, message):
+    """Let the owning organizer send a message to everyone registered for an event."""
+    _require_organizer(organizer)
+    message = (message or "").strip()
+    if not message:
+        raise InvalidEventDataError("متن پیام را بنویسید.")
+
+    try:
+        event = Event.objects.get(pk=event_id)
+    except Event.DoesNotExist as error:
+        raise EventNotFoundError("رویداد پیدا نشد.") from error
+    _require_event_owner(organizer, event)
+    return notify(
+        _registered_users(event),
+        Notification.Kind.ANNOUNCEMENT,
+        f"پیام برگزارکننده «{event.title}»",
+        message,
+        event=event,
+    )

@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load static %}
 
 {% block title %}{% if event %}ویرایش رویداد{% else %}ایجاد رویداد{% endif %} | رویدادهای دانشگاه{% endblock %}
 
@@ -6,11 +7,11 @@
   <div class="event-form-layout">
     <header class="section-heading event-form-heading">
       <div>
-        <p class="eyebrow mb-2">ابزارهای برگزارکننده</p>
         <h1 class="page-heading">{% if event %}ویرایش رویداد{% else %}ایجاد رویداد{% endif %}</h1>
       </div>
     </header>
 
+    <div class="event-form-columns">
     <section class="event-form-card" aria-label="اطلاعات رویداد">
       <form method="post" class="event-form">
         {% csrf_token %}
@@ -20,63 +21,7 @@
           </div>
         {% endif %}
 
-        <div class="event-form-grid">
-          <div class="form-field form-field--full">
-            <label class="form-label" for="{{ form.title.id_for_label }}">{{ form.title.label }}</label>
-            {{ form.title }}
-            {% for error in form.title.errors %}
-              <div class="invalid-feedback d-block">{{ error }}</div>
-            {% endfor %}
-          </div>
-
-          <div class="form-field form-field--full">
-            <label class="form-label" for="{{ form.description.id_for_label }}">{{ form.description.label }}</label>
-            {{ form.description }}
-            {% for error in form.description.errors %}
-              <div class="invalid-feedback d-block">{{ error }}</div>
-            {% endfor %}
-          </div>
-
-          <div class="form-field">
-            <label class="form-label" for="{{ form.start_time.id_for_label }}">{{ form.start_time.label }}</label>
-            {{ form.start_time }}
-            {% for error in form.start_time.errors %}
-              <div class="invalid-feedback d-block">{{ error }}</div>
-            {% endfor %}
-          </div>
-
-          <div class="form-field">
-            <label class="form-label" for="{{ form.end_time.id_for_label }}">{{ form.end_time.label }}</label>
-            {{ form.end_time }}
-            {% for error in form.end_time.errors %}
-              <div class="invalid-feedback d-block">{{ error }}</div>
-            {% endfor %}
-          </div>
-
-          <div class="form-field">
-            <label class="form-label" for="{{ form.category.id_for_label }}">{{ form.category.label }}</label>
-            {{ form.category }}
-            {% for error in form.category.errors %}
-              <div class="invalid-feedback d-block">{{ error }}</div>
-            {% endfor %}
-          </div>
-
-          <div class="form-field">
-            <label class="form-label" for="{{ form.capacity.id_for_label }}">{{ form.capacity.label }}</label>
-            {{ form.capacity }}
-            {% for error in form.capacity.errors %}
-              <div class="invalid-feedback d-block">{{ error }}</div>
-            {% endfor %}
-          </div>
-
-          <div class="form-field form-field--full">
-            <label class="form-label" for="{{ form.location.id_for_label }}">{{ form.location.label }}</label>
-            {{ form.location }}
-            {% for error in form.location.errors %}
-              <div class="invalid-feedback d-block">{{ error }}</div>
-            {% endfor %}
-          </div>
-        </div>
+        {% include "events/_event_form_fields.html" %}
 
         <div class="event-form-actions">
           <button class="btn btn-primary" type="submit">
@@ -95,12 +40,34 @@
               همچنان در رویدادهای من نمایش داده می‌شوند.
             </p>
           </div>
-          <form method="post" action="{% url 'cancel_event' event_id=event.pk %}">
+          <form
+            method="post"
+            action="{% url 'cancel_event' event_id=event.pk %}"
+            data-confirm="رویداد برای همیشه لغو شود؟ به همه ثبت‌نام‌شدگان خبر داده می‌شود.">
             {% csrf_token %}
             <button class="btn btn-outline-danger" type="submit">لغو رویداد</button>
           </form>
         </section>
       {% endif %}
     </section>
+    <aside class="form-preview" aria-hidden="true" data-event-preview hidden>
+      <p>پیش‌نمایش کارت رویداد</p>
+      <div class="event-card category-other" data-preview-card>
+        <div class="event-card__cover"><img src="{% static 'img/covers/other-1.svg' %}" alt="" data-preview-image data-scenes="{% static 'img/covers/' %}"><span class="event-card__category" data-preview="category">دسته</span></div>
+        <div class="event-card__body">
+            <span class="date-leaf">
+              <span class="date-leaf__weekday" data-preview="weekday">روز</span>
+              <span class="date-leaf__day" data-preview="day">؟</span>
+              <span class="date-leaf__month" data-preview="month">ماه</span>
+            </span>
+            <div class="event-card__text">
+              <div class="event-card__title" data-preview="title"></div>
+              <p class="event-card__place"><span data-preview="time"></span><span data-preview="location"></span></p>
+            </div>
+        </div>
+        <div class="event-card__foot"><span class="card-state" data-preview="capacity"></span></div>
+      </div>
+    </aside>
+    </div>
   </div>
 {% endblock %}

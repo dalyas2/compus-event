@@ -5,7 +5,6 @@
 {% block content %}
   <header class="section-heading management-heading">
     <div>
-      <p class="eyebrow mb-2">مدیریت رویدادها</p>
       <h1 class="page-heading">ویرایش رویداد</h1>
       <p class="page-subtitle">{{ event.title }}</p>
     </div>
@@ -20,15 +19,7 @@
         {% endif %}
         <form method="post" class="event-form">
           {% csrf_token %}
-          <div class="event-form-grid">
-            {% for field in form %}
-              <div class="form-field{% if field.name == 'title' or field.name == 'description' or field.name == 'location' %} form-field--full{% endif %}">
-                <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
-                {{ field }}
-                {% for error in field.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
-              </div>
-            {% endfor %}
-          </div>
+          {% include "events/_event_form_fields.html" %}
           <div class="event-form-actions">
             <button class="btn btn-primary" type="submit">ذخیره تغییرات</button>
             <a class="btn btn-outline-secondary" href="{% url 'management_event_detail' event_id=event.pk %}">انصراف</a>

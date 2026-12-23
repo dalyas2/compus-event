@@ -1,11 +1,11 @@
 {% extends "base.html" %}
+{% load jalali_tags %}
 
 {% block title %}مدیریت رویدادها | رویدادهای دانشگاه{% endblock %}
 
 {% block content %}
   <header class="section-heading management-heading">
     <div>
-      <p class="eyebrow mb-2">مدیریت سامانه</p>
       <h1 class="page-heading">رویدادها</h1>
       <p class="page-subtitle">جست‌وجو، فیلتر و ویرایش رویدادهای سامانه</p>
     </div>
@@ -45,9 +45,9 @@
               {% for event in page_obj %}
                 <tr>
                   <td>{{ event.title }}</td>
-                  <td><bdi dir="ltr">{{ event.organizer.username }}</bdi></td>
+                  <td><bdi class="latin">{{ event.organizer.username }}</bdi></td>
                   <td>{{ event.get_category_display }}</td>
-                  <td><bdi dir="ltr">{{ event.start_time|date:"Y/m/d H:i" }}</bdi></td>
+                  <td>{{ event.start_time|jdatetime }}</td>
                   <td>
                     {% if event.is_cancelled %}
                       <span class="management-status management-status--inactive">لغوشده</span>

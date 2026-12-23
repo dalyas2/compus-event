@@ -1,0 +1,18 @@
+{% load jalali_tags %}
+<article class="my-event-card">
+  {% date_leaf item.registration.event.start_time item.registration.event.category_css_class %}
+  <div class="my-event-card__main">
+    <h3><a class="stretched-link" href="{% url 'event_detail' event_id=item.registration.event_id %}">{{ item.registration.event.title }}</a></h3>
+    <div class="my-event-card__details">
+      {% if show_tickets %}<strong>{{ item.registration.event.start_time|days_until }}</strong>{% endif %}
+      <span><i class="bi bi-clock" aria-hidden="true"></i>{{ item.registration.event.start_time|jtime }}</span>
+      <span><i class="bi bi-geo-alt" aria-hidden="true"></i>{{ item.registration.event.location }}</span>
+    </div>
+  </div>
+  <span class="status-badge {{ item.state.badge_class }}">{{ item.state.display_label }}</span>
+  {% if item.needs_feedback %}
+    <a class="btn btn-outline-primary btn-sm my-event-card__action" href="{% url 'event_detail' event_id=item.registration.event_id %}#feedback-title">ثبت بازخورد</a>
+  {% elif item.state.state == "CONFIRMED" and show_tickets %}
+    <a class="btn btn-outline-primary btn-sm my-event-card__action" href="{% url 'event_ticket' event_id=item.registration.event_id %}">بلیت</a>
+  {% endif %}
+</article>

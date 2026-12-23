@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}ذخیره‌شده‌ها | رویدادهای دانشگاه{% endblock %}
+
+{% block hero %}
+  <div class="page-banner" data-spotlight>
+    <span class="spotlight-lines" aria-hidden="true"></span>
+    <div class="container site-container">
+  <header class="section-heading"><h1 class="page-heading">رویدادهای ذخیره‌شده</h1></header>
+    </div>
+  </div>
+{% endblock %}
+
+{% block content %}
+  <div class="event-grid">
+    {% for event in events %}
+      {% include "events/_event_card.html" %}
+    {% empty %}
+      <div class="event-grid__full">
+        <div class="empty-state">
+          <span class="empty-state__icon" aria-hidden="true"><i class="bi bi-bookmark"></i></span>
+          <h2 class="h5">چیزی ذخیره نکرده‌اید</h2>
+          <p>در صفحه هر رویداد دکمه «ذخیره» را بزنید تا بعداً سریع پیدایش کنید.</p>
+          <a class="btn btn-primary mt-3" href="{% url 'event_list' %}">مشاهده رویدادها</a>
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+{% endblock %}

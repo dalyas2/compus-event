@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% load jalali_tags %}
+
+{% block title %}حساب کاربری | رویدادهای دانشگاه{% endblock %}
+
+{% block content %}
+  <header class="section-heading">
+    <div>
+      <h1 class="page-heading">حساب کاربری</h1>
+      <p class="page-subtitle"><bdi class="latin">{{ user.username }}</bdi>، {{ user.get_role_display }}، عضو از {{ user.date_joined|jdate }}</p>
+    </div>
+  </header>
+  <div class="profile-grid">
+    <section class="management-detail-card" aria-labelledby="details-title">
+      <h2 id="details-title">مشخصات</h2>
+      <form method="post">
+        {% csrf_token %}
+        {% include "accounts/_fields.html" %}
+        <button class="btn btn-primary" type="submit">ذخیره مشخصات</button>
+      </form>
+    </section>
+    <div class="profile-side">
+      <section class="management-detail-card" aria-labelledby="security-title">
+        <h2 id="security-title">گذرواژه</h2>
+        <a class="btn btn-outline-primary" href="{% url 'password_change' %}">تغییر گذرواژه</a>
+      </section>
+      {% if user.role == "STUDENT" %}
+        <section class="management-detail-card" aria-labelledby="organizer-title">
+          <h2 id="organizer-title">برگزارکننده شوید</h2>
+          {% if user.organizer_requested %}
+            <p class="management-hint">درخواست شما ثبت شده و در انتظار بررسی مدیر سامانه است.</p>
+          {% else %}
+            <p class="management-hint">با این دسترسی می‌توانید رویداد بسازید. مدیر سامانه درخواست را بررسی می‌کند و نتیجه در اعلان‌ها می‌آید.</p>
+            <form method="post" action="{% url 'request_organizer' %}" data-confirm="با برگزارکننده شدن، دیگر نمی‌توانید به‌عنوان دانشجو در رویدادها ثبت‌نام کنید. درخواست ثبت شود؟">
+              {% csrf_token %}
+              <button class="btn btn-outline-primary" type="submit">ثبت درخواست</button>
+            </form>
+          {% endif %}
+        </section>
+      {% endif %}
+    </div>
+  </div>
+{% endblock %}

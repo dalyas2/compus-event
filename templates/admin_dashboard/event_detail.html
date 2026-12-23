@@ -1,11 +1,11 @@
 {% extends "base.html" %}
+{% load jalali_tags %}
 
 {% block title %}جزئیات رویداد | رویدادهای دانشگاه{% endblock %}
 
 {% block content %}
   <header class="section-heading management-heading">
     <div>
-      <p class="eyebrow mb-2">مدیریت رویدادها</p>
       <h1 class="page-heading">{{ event.title }}</h1>
     </div>
     <div class="d-flex flex-wrap gap-2">
@@ -20,8 +20,8 @@
         <h2>اطلاعات رویداد</h2>
         <dl class="management-details">
           <div><dt>دسته‌بندی</dt><dd>{{ event.get_category_display }}</dd></div>
-          <div><dt>زمان شروع</dt><dd><bdi dir="ltr">{{ event.start_time|date:"Y/m/d H:i" }}</bdi></dd></div>
-          <div><dt>زمان پایان</dt><dd><bdi dir="ltr">{{ event.end_time|date:"Y/m/d H:i" }}</bdi></dd></div>
+          <div><dt>زمان شروع</dt><dd>{{ event.start_time|jdatetime }}</dd></div>
+          <div><dt>زمان پایان</dt><dd>{{ event.end_time|jdatetime }}</dd></div>
           <div><dt>مکان</dt><dd>{{ event.location }}</dd></div>
           <div><dt>ظرفیت</dt><dd><bdi dir="ltr">{{ event.capacity }}</bdi></dd></div>
           <div><dt>وضعیت</dt><dd>{% if event.is_cancelled %}لغوشده{% else %}منتشرشده{% endif %}</dd></div>
@@ -32,10 +32,23 @@
         <h2>برگزارکننده</h2>
         <dl class="management-details">
           <div><dt>نام</dt><dd>{{ event.organizer.get_full_name|default:"—" }}</dd></div>
-          <div><dt>نام کاربری</dt><dd><bdi dir="ltr">{{ event.organizer.username }}</bdi></dd></div>
-          <div><dt>رایانامه</dt><dd><bdi dir="ltr">{{ event.organizer.email|default:"—" }}</bdi></dd></div>
+          <div><dt>نام کاربری</dt><dd><bdi class="latin">{{ event.organizer.username }}</bdi></dd></div>
+          <div><dt>رایانامه</dt><dd><bdi class="latin">{{ event.organizer.email|default:"—" }}</bdi></dd></div>
         </dl>
       </article>
+      {% if not event.is_cancelled %}
+        <article class="management-detail-card management-danger-zone">
+          <h2>لغو رویداد</h2>
+          <p>رویداد از فهرست عمومی برداشته می‌شود، سوابق ثبت‌نام می‌ماند و به ثبت‌نام‌شدگان خبر داده می‌شود.</p>
+          <form
+            method="post"
+            action="{% url 'management_event_cancel' event_id=event.pk %}"
+            data-confirm="رویداد برای همیشه لغو شود؟">
+            {% csrf_token %}
+            <button class="btn btn-outline-danger" type="submit">لغو رویداد</button>
+          </form>
+        </article>
+      {% endif %}
       <article class="management-detail-card management-danger-zone">
         <h2>حذف رویداد</h2>
         {% if has_registrations %}
@@ -45,7 +58,7 @@
           <form
             method="post"
             action="{% url 'management_event_delete' event_id=event.pk %}"
-            onsubmit="return confirm('آیا از حذف دائمی این رویداد مطمئن هستید؟');">
+            data-confirm="رویداد برای همیشه حذف شود؟">
             {% csrf_token %}
             <div class="form-check mb-3">
               <input

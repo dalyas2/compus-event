@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% load jalali_tags %}
+
+{% block title %}ثبت حضور | رویدادهای دانشگاه{% endblock %}
+
+{% block content %}
+  <header class="section-heading">
+    <div>
+      <h1 class="page-heading">ثبت حضور</h1>
+      <p class="page-subtitle">{{ event.title }}</p>
+    </div>
+    <a class="btn btn-outline-secondary" href="{% url 'event_attendees' event_id=event.pk %}">فهرست شرکت‌کنندگان</a>
+  </header>
+  <section class="check-in-card">
+    <p class="check-in-card__count"><strong>{{ attended_count }}</strong> از {{ confirmed_count }} نفر حاضر شده‌اند</p>
+    {% if check_in_open %}
+      <form method="post">
+        {% csrf_token %}
+        <label class="form-label" for="ticket-code">کد بلیت</label>
+        <div class="check-in-card__row">
+          <input class="form-control" id="ticket-code" name="code" dir="ltr" autocomplete="off" autofocus required>
+          <button class="btn btn-primary" type="submit">ثبت حضور</button>
+        </div>
+      </form>
+      <p class="form-text">
+        ساده‌ترین راه: با دوربین گوشی کد QR بلیت را اسکن کنید. اگر با همین حساب وارد شده باشید، صفحه ثبت حضور باز می‌شود.
+        با بارکدخوان هم می‌توانید مستقیم در این کادر اسکن کنید.
+      </p>
+    {% else %}
+      <p class="registration-note"><i class="bi bi-info-circle" aria-hidden="true"></i>
+        {% if event.is_cancelled %}این رویداد لغو شده است.{% else %}ثبت حضور از دو ساعت پیش از شروع باز می‌شود. شروع رویداد: {{ event.start_time|jdatetime }}{% endif %}
+      </p>
+    {% endif %}
+  </section>
+{% endblock %}

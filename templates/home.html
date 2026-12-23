@@ -1,53 +1,103 @@
 {% extends "base.html" %}
+{% load jalali_tags %}
 
 {% block title %}صفحه اصلی | رویدادهای دانشگاه{% endblock %}
 
-{% block content %}
-  <section class="home-hero" aria-labelledby="home-title">
-    <div class="home-hero__copy">
-      <p class="eyebrow mb-2">تقویم رویدادهای دانشگاه</p>
-      <h1 class="page-heading" id="home-title">رویدادهای دانشگاه را کشف کنید</h1>
-      <p class="home-hero__subtitle">
-        با رویدادهای آموزشی، علمی و دانشجویی همراه شوید و ثبت‌نام خود را به‌راحتی مدیریت کنید.
-      </p>
-      <div class="home-hero__actions">
-        <a class="btn btn-primary" href="{% url 'event_list' %}">
-          <i class="bi bi-calendar3 me-2" aria-hidden="true"></i>مشاهده رویدادها
-        </a>
-        {% if not user.is_authenticated %}
-          <a class="btn btn-outline-primary" href="{% url 'login' %}">ورود</a>
-          <a class="btn btn-outline-secondary" href="{% url 'signup' %}">ثبت‌نام</a>
-        {% endif %}
+{% block hero %}
+  <section class="hero" aria-labelledby="home-title" data-spotlight>
+    <span class="spotlight-lines" aria-hidden="true"></span>
+    <div class="container site-container hero__inner">
+      <div class="hero__copy">
+        <h1 id="home-title">رویدادهای علمی و دانشجویی دانشگاه</h1>
+        <p>برنامه کارگاه‌ها، سمینارها، مسابقه‌ها و بازدیدهای علمی، همراه با ثبت‌نام آنلاین و بلیت الکترونیکی.</p>
+        <form class="search-field" method="get" action="{% url 'event_list' %}" role="search">
+          <label class="visually-hidden" for="home-search">جست‌وجوی رویداد</label>
+          <i class="bi bi-search" aria-hidden="true"></i>
+          <input id="home-search" name="search" type="search" placeholder="عنوان، موضوع یا مکان">
+          <button class="btn btn-accent" type="submit">جست‌وجو</button>
+        </form>
       </div>
-    </div>
-    <div class="home-hero__visual" aria-hidden="true">
-      <i class="bi bi-calendar2-event"></i>
+      {% if agenda_events %}
+        <div class="agenda" data-agenda>
+          <div class="agenda__stage">
+            {% for event in agenda_events %}
+              <article class="agenda__panel{% if forloop.first %} is-active{% endif %}" data-light>
+                <img src="{{ event|cover }}" alt="" width="800" height="600">
+                <div>
+                  <span class="agenda__category">{{ event.get_category_display }}</span>
+                  <h2>{{ event.title }}</h2>
+                  <p>{{ event.start_time|jdatetime }}<br>{{ event.location }}</p>
+                  <div class="countdown" data-countdown="{{ event.start_time|date:'c' }}">{{ event.start_time|days_until }}</div>
+                  <a class="btn btn-accent" href="{% url 'event_detail' event_id=event.pk %}">جزئیات و ثبت‌نام</a>
+                </div>
+              </article>
+            {% endfor %}
+          </div>
+          <ol class="agenda__list" aria-label="نزدیک‌ترین رویدادها">
+            {% for event in agenda_events %}
+              <li>
+                <a class="{% if forloop.first %}is-active{% endif %}" href="{% url 'event_detail' event_id=event.pk %}">
+                  {% date_leaf event.start_time %}
+                  <span><strong>{{ event.title }}</strong><small>{{ event.start_time|days_until }}</small></span>
+                </a>
+              </li>
+            {% endfor %}
+          </ol>
+        </div>
+      {% endif %}
     </div>
   </section>
+{% endblock %}
 
-  {% if user.is_authenticated %}
-    <section class="home-links" aria-label="دسترسی‌های سریع">
-      <h2 class="h5">دسترسی سریع</h2>
-      <div class="home-links__grid">
-        {% if user.role == "STUDENT" or user.role == "ORGANIZER" %}
-          <a class="home-link-card" href="{% url 'my_events' %}">
-            <i class="bi bi-bookmark-check" aria-hidden="true"></i>
-            <span>رویدادهای من</span>
-          </a>
-        {% endif %}
-        {% if user.role == "ORGANIZER" %}
-          <a class="home-link-card" href="{% url 'create_event' %}">
-            <i class="bi bi-plus-circle" aria-hidden="true"></i>
-            <span>ایجاد رویداد</span>
-          </a>
-        {% endif %}
-        {% if user.role == "ADMIN" %}
-          <a class="home-link-card" href="{% url 'management_dashboard' %}">
-            <i class="bi bi-shield-lock" aria-hidden="true"></i>
-            <span>داشبورد مدیریت</span>
-          </a>
-        {% endif %}
+{% block content %}
+  <nav class="category-index" aria-label="دسته‌های رویداد">
+    {% for category in category_counts %}
+      <a class="{{ category.css_class }}" href="{% url 'event_list' %}?category={{ category.value }}" data-light>
+        <img src="{{ category.value|category_cover }}" alt="" width="800" height="600">
+        <strong>{{ category.label }}</strong>
+        <span>{% if category.count %}{{ category.count }} رویداد{% else %}بدون رویداد{% endif %}</span>
+      </a>
+    {% endfor %}
+  </nav>
+
+  {% if upcoming_events %}
+    <section class="home-section" aria-labelledby="upcoming-title">
+      <div class="home-section__bar">
+        <h2 class="home-section__title" id="upcoming-title">رویدادهای پیش‌رو</h2>
+        <a href="{% url 'event_list' %}">مشاهده همه</a>
       </div>
+      <div class="event-grid">
+        {% for event in upcoming_events %}{% include "events/_event_card.html" %}{% endfor %}
+      </div>
+    </section>
+  {% endif %}
+
+  <section class="home-section" aria-labelledby="calendar-title">
+    <div class="home-section__bar">
+      <h2 class="home-section__title" id="calendar-title">تقویم رویدادها</h2>
+      <a href="{% url 'event_calendar' %}">تقویم کامل</a>
+    </div>
+    <div data-live="#mini-month" data-live-links=".mini-month__bar a">{% include "events/_mini_month.html" %}</div>
+  </section>
+
+  {% if not user.is_authenticated %}
+    <section class="home-section home-steps" aria-labelledby="steps-title">
+      <h2 class="home-section__title" id="steps-title">ثبت‌نام چطور کار می‌کند؟</h2>
+      <ol>
+        <li>
+          <strong>حساب بسازید</strong>
+          <span>نام کاربری، رایانامه و گذرواژه کافی است.</span>
+        </li>
+        <li>
+          <strong>رویداد را انتخاب کنید</strong>
+          <span>اگر ظرفیت پر باشد، در لیست انتظار می‌مانید و با باز شدن جا خودکار ثبت‌نام می‌شوید.</span>
+        </li>
+        <li>
+          <strong>بلیت را نشان دهید</strong>
+          <span>کد QR بلیت شما هنگام ورود حضورتان را ثبت می‌کند.</span>
+        </li>
+      </ol>
+      <a class="btn btn-primary" href="{% url 'signup' %}">ساخت حساب</a>
     </section>
   {% endif %}
 {% endblock %}

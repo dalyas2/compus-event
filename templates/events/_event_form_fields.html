@@ -1,0 +1,24 @@
+<fieldset class="form-section">
+  <legend>معرفی</legend>
+  <div class="event-form-grid">
+    {% include "events/_field.html" with field=form.title wide=True %}
+    {% include "events/_field.html" with field=form.description wide=True %}
+    {% include "events/_field.html" with field=form.category %}
+    {% include "events/_field.html" with field=form.capacity %}
+  </div>
+</fieldset>
+<fieldset class="form-section">
+  <legend>زمان و مکان</legend>
+  <div class="event-form-grid">
+    {% include "events/_field.html" with field=form.start_time wide=True %}
+    {% include "events/_field.html" with field=form.end_time wide=True %}
+    {% include "events/_field.html" with field=form.location wide=True %}
+  </div>
+</fieldset>
+<fieldset class="form-section">
+  <legend>تنظیمات بیشتر</legend>
+  <div class="event-form-grid">
+    {% include "events/_field.html" with field=form.registration_deadline wide=True %}
+    {% include "events/_field.html" with field=form.online_url wide=True %}
+  </div>
+</fieldset>

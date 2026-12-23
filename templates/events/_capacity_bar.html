@@ -1,0 +1,11 @@
+<div
+  class="progress event-capacity__track"
+  role="progressbar"
+  aria-label="ظرفیت تکمیل‌شده"
+  aria-valuenow="{{ event.capacity_percentage|floatformat:"0u" }}"
+  aria-valuemin="0"
+  aria-valuemax="100">
+  <div
+    class="progress-bar"
+    style="width: {{ event.capacity_percentage|floatformat:"0u" }}%"></div>
+</div>

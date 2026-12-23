@@ -5,7 +5,6 @@
 {% block content %}
   <header class="section-heading management-heading">
     <div>
-      <p class="eyebrow mb-2">مدیریت سامانه</p>
       <h1 class="page-heading">نمای کلی</h1>
       <p class="page-subtitle">آمار کاربران و رویدادهای سامانه</p>
     </div>
@@ -14,38 +13,75 @@
   <div class="management-layout">
     {% include "admin_dashboard/_sidebar.html" %}
     <section class="management-content" aria-label="آمار سامانه">
+      {% if pending_requests %}
+        <a class="pending-banner" href="{% url 'management_requests' %}">
+          <i class="bi bi-person-plus" aria-hidden="true"></i>
+          {{ pending_requests }} درخواست برگزارکنندگی در انتظار بررسی شماست
+        </a>
+      {% endif %}
       <div class="management-stat-grid">
         <article class="management-stat-card">
-          <span>همه کاربران</span>
+          <span><i class="bi bi-people" aria-hidden="true"></i>همه کاربران</span>
           <strong><bdi dir="ltr">{{ total_users }}</bdi></strong>
           <a href="{% url 'management_users' %}">مدیریت کاربران</a>
         </article>
         <article class="management-stat-card">
-          <span>دانشجویان</span>
+          <span><i class="bi bi-mortarboard" aria-hidden="true"></i>دانشجویان</span>
           <strong><bdi dir="ltr">{{ student_count }}</bdi></strong>
         </article>
         <article class="management-stat-card">
-          <span>برگزارکنندگان</span>
+          <span><i class="bi bi-megaphone" aria-hidden="true"></i>برگزارکنندگان</span>
           <strong><bdi dir="ltr">{{ organizer_count }}</bdi></strong>
         </article>
         <article class="management-stat-card">
-          <span>مدیران</span>
+          <span><i class="bi bi-shield-lock" aria-hidden="true"></i>مدیران</span>
           <strong><bdi dir="ltr">{{ admin_count }}</bdi></strong>
         </article>
         <article class="management-stat-card">
-          <span>همه رویدادها</span>
+          <span><i class="bi bi-calendar3" aria-hidden="true"></i>همه رویدادها</span>
           <strong><bdi dir="ltr">{{ total_events }}</bdi></strong>
           <a href="{% url 'management_events' %}">مدیریت رویدادها</a>
         </article>
         <article class="management-stat-card">
-          <span>منتشرشده</span>
+          <span><i class="bi bi-check2-circle" aria-hidden="true"></i>منتشرشده</span>
           <strong><bdi dir="ltr">{{ published_events }}</bdi></strong>
         </article>
         <article class="management-stat-card management-stat-card--muted">
-          <span>لغوشده</span>
+          <span><i class="bi bi-x-octagon" aria-hidden="true"></i>لغوشده</span>
           <strong><bdi dir="ltr">{{ cancelled_events }}</bdi></strong>
         </article>
+        <article class="management-stat-card">
+          <span><i class="bi bi-ticket-perforated" aria-hidden="true"></i>ثبت‌نام‌های قطعی</span>
+          <strong><bdi dir="ltr">{{ confirmed_total }}</bdi></strong>
+        </article>
       </div>
+
+      <article class="management-detail-card">
+        <h2>ثبت‌نام قطعی در هر دسته</h2>
+        <ul class="bar-list">
+          {% for row in category_stats %}
+            <li>
+              <span>{{ row.label }}</span>
+              <span class="bar-list__track" aria-hidden="true"><span style="width: {{ row.percentage }}%"></span></span>
+              <strong>{{ row.count }}</strong>
+            </li>
+          {% endfor %}
+        </ul>
+      </article>
+
+      <article class="management-detail-card">
+        <h2>پرطرفدارترین رویدادهای پیش‌رو</h2>
+        <ul class="busy-list">
+          {% for event in busiest_events %}
+            <li>
+              <a href="{% url 'management_event_detail' event_id=event.pk %}">{{ event.title }}</a>
+              <span><bdi dir="ltr">{{ event.confirmed_count }} / {{ event.capacity }}</bdi></span>
+            </li>
+          {% empty %}
+            <li>رویداد پیش‌رویی وجود ندارد.</li>
+          {% endfor %}
+        </ul>
+      </article>
     </section>
   </div>
 {% endblock %}

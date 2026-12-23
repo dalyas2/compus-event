@@ -4,3 +4,5 @@ dj-database-url
 python-dotenv
 gunicorn
 whitenoise
+jdatetime
+segno

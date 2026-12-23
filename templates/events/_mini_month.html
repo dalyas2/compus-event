@@ -1,0 +1,36 @@
+{% load jalali_tags %}
+<div class="mini-month" id="mini-month" data-month>
+  <div class="mini-month__calendar">
+    <div class="mini-month__bar">
+      <a class="icon-link" href="?month={{ previous }}" aria-label="ماه قبل"><i class="bi bi-chevron-right" aria-hidden="true"></i></a>
+      <h3 aria-live="polite">{{ month_title }}</h3>
+      <a class="icon-link" href="?month={{ next }}" aria-label="ماه بعد"><i class="bi bi-chevron-left" aria-hidden="true"></i></a>
+    </div>
+    <table>
+      <thead><tr>{% for name in weekday_names %}<th scope="col"><abbr title="{{ name }}">{{ name|slice:":1" }}</abbr></th>{% endfor %}</tr></thead>
+      <tbody>
+        {% for week in weeks %}
+          <tr>
+            {% for day in week %}
+              <td>{% if day.events %}<button type="button" data-day="{{ day.number|stringformat:'d' }}" aria-pressed="false" aria-label="{{ day.weekday }} {{ day.number|fa }}، {{ day.events|length }} رویداد"{% if day.is_today %} class="is-today"{% endif %}>{{ day.number|fa }}</button>{% elif day %}<span{% if day.is_today %} class="is-today"{% endif %}>{{ day.number|fa }}</span>{% endif %}</td>
+            {% endfor %}
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="mini-month__events">
+    {% for day in month_events %}
+      {% for event in day.events %}
+        <a class="agenda-row {{ event.category_css_class }}" data-day-event="{{ day.number|stringformat:'d' }}" href="{% url 'event_detail' event_id=event.pk %}">
+          <span class="agenda-row__date"><b>{{ day.number|fa }}</b>{{ day.weekday }}</span>
+          <span class="agenda-row__text"><strong>{{ event.title }}</strong><span>{{ event.start_time|jtime }}، {{ event.location }}</span></span>
+          <span class="agenda-row__category">{{ event.get_category_display }}</span>
+        </a>
+      {% endfor %}
+    {% empty %}
+      <p class="mini-month__empty">در این ماه رویدادی ثبت نشده است.</p>
+    {% endfor %}
+    <button class="btn btn-outline-secondary btn-sm" type="button" data-day-reset hidden>همه رویدادهای ماه</button>
+  </div>
+</div>

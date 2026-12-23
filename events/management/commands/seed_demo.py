@@ -7,8 +7,9 @@ from django.db import transaction
 from django.utils import timezone
 
 from accounts.models import User
-from accounts.services import set_user_role
+from accounts.services import request_organizer_role, set_user_role
 from events.models import Event, Registration
+from events.services.attendance_service import save_feedback, set_attendance
 from events.services.event_service import cancel_event, create_event, update_event
 from events.services.registration_service import register_for_event
 
@@ -24,6 +25,14 @@ DEMO_ACCOUNTS = (
 
 class Command(BaseCommand):
     help = "Create or refresh demo users, events, and registrations."
+
+    def add_arguments(self, parser):
+        parser.add_argument(
+            "--full",
+            action="store_true",
+            help="Also create a finished event with attendance and feedback, "
+            "and a waiting organizer request.",
+        )
 
     def handle(self, *args, **options):
         allow_demo = os.getenv("ALLOW_DEMO_DATA", "").strip().lower() in (
@@ -132,6 +141,7 @@ class Command(BaseCommand):
             update_event(
                 organizer,
                 started_event.pk,
+                notify_registrants=False,
                 start_time=now - timedelta(hours=1),
                 end_time=now + timedelta(hours=2),
             )
@@ -144,6 +154,10 @@ class Command(BaseCommand):
             self._ensure_registration(student, cancelled_event)
             if not cancelled_event.is_cancelled:
                 cancel_event(organizer, cancelled_event.pk)
+
+            if options["full"]:
+                self._add_finished_event(organizer, (student, second_student))
+                self._add_organizer_request()
 
         self.stdout.write("Demo accounts (password for all: {}):".format(DEMO_PASSWORD))
         role_names = {
@@ -195,7 +209,55 @@ class Command(BaseCommand):
             )
         if event.is_cancelled:
             return event
-        return update_event(organizer, event.pk, **event_data)
+        return update_event(
+            organizer,
+            event.pk,
+            notify_registrants=False,
+            **event_data,
+        )
+
+    def _add_finished_event(self, organizer, students):
+        """Create one past event once, using the services in their real order."""
+        title = "نشست آشنایی با پژوهش"
+        if Event.objects.filter(title=title).exists():
+            return
+        now = timezone.now()
+        event = create_event(
+            organizer,
+            title=title,
+            description="گفت‌وگو با پژوهشگران درباره انتخاب موضوع و نوشتن مقاله.",
+            category=Event.Category.SEMINAR,
+            start_time=now + timedelta(days=1),
+            end_time=now + timedelta(days=1, hours=2),
+            location="کتابخانه مرکزی",
+            capacity=30,
+        )
+        registrations = [register_for_event(user, event.pk) for user in students]
+        update_event(
+            organizer,
+            event.pk,
+            notify_registrants=False,
+            start_time=now - timedelta(days=5, hours=2),
+            end_time=now - timedelta(days=5),
+        )
+        set_attendance(organizer, registrations[1].ticket_code)
+        save_feedback(
+            students[1],
+            event.pk,
+            5,
+            "مثال‌ها کاربردی بودند. کاش زمان پرسش و پاسخ بیشتر بود.",
+        )
+
+    def _add_organizer_request(self):
+        username = "faculty_demo"
+        if User.objects.filter(username=username).exists():
+            return
+        user = User.objects.create_user(
+            username=username,
+            email="faculty_demo@example.com",
+            password=DEMO_PASSWORD,
+        )
+        request_organizer_role(user)
 
     def _ensure_registration(self, student, event):
         registration_exists = Registration.objects.filter(

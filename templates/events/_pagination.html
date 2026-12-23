@@ -1,0 +1,25 @@
+{% if page_obj.has_other_pages %}
+  <nav class="event-pagination" aria-label="صفحه‌بندی">
+    {% if page_obj.has_previous %}
+      <a
+        class="event-pagination__direction"
+        href="?{% if query_params %}{{ query_params }}&amp;{% endif %}page={{ page_obj.previous_page_number }}"
+        aria-label="صفحه قبلی">قبلی</a>
+    {% endif %}
+    {% for page_number in page_obj.paginator.page_range %}
+      {% if page_number == page_obj.number %}
+        <span class="event-pagination__page active" aria-current="page">{{ page_number }}</span>
+      {% else %}
+        <a
+          class="event-pagination__page"
+          href="?{% if query_params %}{{ query_params }}&amp;{% endif %}page={{ page_number }}">{{ page_number }}</a>
+      {% endif %}
+    {% endfor %}
+    {% if page_obj.has_next %}
+      <a
+        class="event-pagination__direction"
+        href="?{% if query_params %}{{ query_params }}&amp;{% endif %}page={{ page_obj.next_page_number }}"
+        aria-label="صفحه بعدی">بعدی</a>
+    {% endif %}
+  </nav>
+{% endif %}

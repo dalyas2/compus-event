@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% load jalali_tags %}
+
+{% block title %}درخواست‌های برگزارکنندگی | رویدادهای دانشگاه{% endblock %}
+
+{% block content %}
+  <header class="section-heading management-heading">
+    <h1 class="page-heading">درخواست‌های برگزارکنندگی</h1>
+  </header>
+  <div class="management-layout">
+    {% include "admin_dashboard/_sidebar.html" %}
+    <section class="management-content">
+      {% for applicant in requests %}
+        <article class="request-row">
+          <div>
+            <strong>{% if applicant.get_full_name %}{{ applicant.get_full_name }}{% else %}<bdi class="latin">{{ applicant.username }}</bdi>{% endif %}</strong>
+            <span><bdi class="latin">{{ applicant.email }}</bdi></span>
+            <span>عضویت: {{ applicant.date_joined|jdate }}</span>
+          </div>
+          <form method="post">
+            {% csrf_token %}
+            <input type="hidden" name="user_id" value="{{ applicant.pk|stringformat:'d' }}">
+            <button class="btn btn-primary btn-sm" name="decision" value="approve" type="submit">تأیید</button>
+            <button class="btn btn-outline-danger btn-sm" name="decision" value="reject" type="submit">رد</button>
+          </form>
+        </article>
+      {% empty %}
+        <div class="empty-state">
+          <span class="empty-state__icon" aria-hidden="true"><i class="bi bi-inbox"></i></span>
+          <h2 class="h5">درخواستی در انتظار نیست</h2>
+          <p>درخواست‌های تازه همین‌جا نمایش داده می‌شوند.</p>
+        </div>
+      {% endfor %}
+    </section>
+  </div>
+{% endblock %}

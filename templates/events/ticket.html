@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% load jalali_tags %}
+
+{% block title %}بلیت {{ event.title }} | رویدادهای دانشگاه{% endblock %}
+
+{% block content %}
+  <article class="ticket {{ category_css_class }}" aria-labelledby="ticket-title">
+    <div class="ticket__band"><img src="{{ event|cover }}" alt="" width="800" height="600"><span>{{ event.get_category_display }}</span></div>
+    <div class="ticket__main">
+      {% date_leaf event.start_time category_css_class %}
+      <h1 id="ticket-title">{{ event.title }}</h1>
+      <dl>
+        <div><dt>زمان</dt><dd>{% jrange event.start_time event.end_time %}</dd></div>
+        <div><dt>مکان</dt><dd>{{ event.location }}</dd></div>
+        <div>
+          <dt>به نام</dt>
+          <dd>{% if registration.user.get_full_name %}{{ registration.user.get_full_name }}{% else %}<bdi class="latin">{{ registration.user.username }}</bdi>{% endif %}</dd>
+        </div>
+      </dl>
+      {% if registration.checked_in_at %}
+        <p class="status-badge status-confirmed">حضور شما ثبت شده است</p>
+      {% endif %}
+    </div>
+    <div class="ticket__stub">
+      <div class="ticket__qr" role="img" aria-label="کد QR بلیت">{{ qr_code }}</div>
+      <p>هنگام ورود این کد را به برگزارکننده نشان دهید.</p>
+      <code class="ticket__code" dir="ltr">{{ registration.ticket_code }}</code>
+    </div>
+  </article>
+  <div class="ticket-actions">
+    <button class="btn btn-primary" type="button" data-print>چاپ بلیت</button>
+    <a class="btn btn-outline-secondary" href="{% url 'event_detail' event_id=event.pk %}">بازگشت به رویداد</a>
+  </div>
+{% endblock %}

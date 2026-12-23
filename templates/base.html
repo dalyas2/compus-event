@@ -5,22 +5,27 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{% block title %}رویدادهای دانشگاه{% endblock %}</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link
-      href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&amp;display=swap"
-      rel="stylesheet">
-    <link
-      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.rtl.min.css"
-      rel="stylesheet"
-      crossorigin="anonymous">
-    <link
-      href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"
-      rel="stylesheet">
+    <meta name="description" content="{% block description %}رویدادهای دانشگاه: کارگاه‌ها، سمینارها، مسابقه‌ها و بازدیدهای علمی با ثبت‌نام آنلاین.{% endblock %}">
+    <meta property="og:title" content="{% block og_title %}رویدادهای دانشگاه{% endblock %}">
+    <meta property="og:type" content="website">
+    <meta property="og:locale" content="fa_IR">
+    <meta name="theme-color" content="#0b2530">
+    <link rel="icon" href="{% static 'img/favicon.svg' %}" type="image/svg+xml">
+    <script>
+      try {
+        var theme = localStorage.getItem("theme");
+        if (!theme && matchMedia("(prefers-color-scheme: dark)").matches) theme = "dark";
+        if (theme === "dark") document.documentElement.dataset.bsTheme = "dark";
+      } catch (error) {}
+    </script>
+    <link rel="stylesheet" href="{% static 'vendor/bootstrap.rtl.min.css' %}">
+    <link rel="stylesheet" href="{% static 'vendor/bootstrap-icons.min.css' %}">
     <link rel="stylesheet" href="{% static 'css/site.css' %}">
+    <link rel="stylesheet" href="{% static 'css/theme.css' %}">
   </head>
-  <body>
-    <nav class="navbar navbar-expand-lg navbar-dark site-navbar sticky-top">
+  <body class="page-{{ request.resolver_match.url_name|default:'error' }}">
+    <a class="skip-link" href="#main">رفتن به محتوای اصلی</a>
+    <nav class="site-navbar sticky-top">
       <div class="container site-container">
         <a class="navbar-brand site-brand" href="{% url 'home' %}">
           <span class="site-brand__icon" aria-hidden="true">
@@ -28,88 +33,75 @@
           </span>
           <span>رویدادهای دانشگاه</span>
         </a>
-        <button
-          class="navbar-toggler"
-          type="button"
-          data-bs-toggle="collapse"
-          data-bs-target="#mainNavbar"
-          aria-controls="mainNavbar"
-          aria-expanded="false"
-          aria-label="باز و بسته کردن منو">
-          <span class="navbar-toggler-icon"></span>
-        </button>
-        <div class="collapse navbar-collapse" id="mainNavbar">
-          <ul class="navbar-nav ms-lg-auto align-items-lg-center gap-lg-1">
-            <li class="nav-item">
-              <a
-                class="nav-link{% if request.resolver_match.url_name == 'home' %} active{% endif %}"
-                href="{% url 'home' %}">صفحه اصلی</a>
-            </li>
-            <li class="nav-item">
-              <a
-                class="nav-link{% if request.resolver_match.url_name == 'event_list' %} active{% endif %}"
-                href="{% url 'event_list' %}">رویدادها</a>
-            </li>
-            {% if user.is_authenticated %}
-              {% if user.role == "STUDENT" or user.role == "ORGANIZER" %}
-                <li class="nav-item">
-                  <a
-                    class="nav-link{% if request.resolver_match.url_name == 'my_events' %} active{% endif %}"
-                    href="{% url 'my_events' %}">رویدادهای من</a>
-                </li>
+        <ul class="top-links">
+          <li><a class="nav-link{% if request.resolver_match.url_name == 'home' %} active{% endif %}" href="{% url 'home' %}">صفحه اصلی</a></li>
+          <li><a class="nav-link{% if request.resolver_match.url_name == 'event_list' %} active{% endif %}" href="{% url 'event_list' %}">رویدادها</a></li>
+          <li><a class="nav-link{% if request.resolver_match.url_name == 'event_calendar' %} active{% endif %}" href="{% url 'event_calendar' %}">تقویم</a></li>
+          {% if user.role == "STUDENT" or user.role == "ORGANIZER" %}
+            <li><a class="nav-link{% if request.resolver_match.url_name == 'my_events' %} active{% endif %}" href="{% url 'my_events' %}">رویدادهای من</a></li>
+          {% elif user.role == "ADMIN" %}
+            <li><a class="nav-link{% if 'management' in request.resolver_match.url_name %} active{% endif %}" href="{% url 'management_dashboard' %}">داشبورد مدیریت</a></li>
+          {% endif %}
+        </ul>
+        <div class="top-actions">
+          {% if user.role == "ORGANIZER" %}
+            <a class="btn btn-accent btn-sm top-actions__create" href="{% url 'create_event' %}">
+              <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>ایجاد رویداد
+            </a>
+          {% endif %}
+          <button class="icon-button" type="button" data-theme-toggle aria-label="تغییر حالت روشن و تاریک">
+            <i class="bi bi-moon-stars" aria-hidden="true"></i>
+          </button>
+          {% if user.is_authenticated %}
+            <a class="icon-button" href="{% url 'notifications' %}" aria-label="اعلان‌ها">
+              <i class="bi bi-bell" aria-hidden="true"></i>
+              {% if unread_notifications %}
+                <span class="icon-button__count">{{ unread_notifications }}<span class="visually-hidden"> اعلان خوانده‌نشده</span></span>
               {% endif %}
-              {% if user.role == "ORGANIZER" %}
-                <li class="nav-item">
-                  <a
-                    class="nav-link{% if request.resolver_match.url_name == 'create_event' %} active{% endif %}"
-                    href="{% url 'create_event' %}">ایجاد رویداد</a>
-                </li>
-              {% endif %}
-              {% if user.role == "ADMIN" %}
-                <li class="nav-item">
-                  <a class="nav-link" href="{% url 'management_dashboard' %}">داشبورد مدیریت</a>
-                </li>
-              {% endif %}
-              <li class="nav-item">
-                <span class="navbar-identity">
-                  <bdi dir="ltr" class="navbar-identity__name">{{ user.username }}</bdi>
+            </a>
+            <div class="dropdown">
+              <button class="account-button" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="منوی حساب">
+                <span class="avatar" aria-hidden="true">{{ user.first_name|default:user.username|slice:":1"|upper }}</span>
+                <i class="bi bi-chevron-down" aria-hidden="true"></i>
+              </button>
+              <div class="dropdown-menu dropdown-menu-end account-menu">
+                <div class="account-menu__head">
+                  <strong>{% if user.get_full_name %}{{ user.get_full_name }}{% else %}<bdi class="latin">{{ user.username }}</bdi>{% endif %}</strong>
                   <span class="badge role-badge">{{ user.get_role_display }}</span>
-                </span>
-              </li>
-              <li class="nav-item">
-                <form method="post" action="{% url 'logout' %}" class="m-0">
+                </div>
+                <a class="dropdown-item" href="{% url 'profile' %}"><i class="bi bi-person" aria-hidden="true"></i>حساب کاربری</a>
+                {% if user.role == "STUDENT" %}
+                  <a class="dropdown-item" href="{% url 'saved_events' %}"><i class="bi bi-bookmark" aria-hidden="true"></i>ذخیره‌شده‌ها</a>
+                {% elif user.role == "ORGANIZER" %}
+                  <a class="dropdown-item" href="{% url 'create_event' %}"><i class="bi bi-plus-circle" aria-hidden="true"></i>ایجاد رویداد</a>
+                {% endif %}
+                <form method="post" action="{% url 'logout' %}">
                   {% csrf_token %}
-                  <button class="nav-link nav-logout" type="submit">خروج</button>
+                  <button class="dropdown-item" type="submit"><i class="bi bi-box-arrow-left" aria-hidden="true"></i>خروج</button>
                 </form>
-              </li>
-            {% else %}
-              <li class="nav-item">
-                <a
-                  class="nav-link{% if request.resolver_match.url_name == 'login' %} active{% endif %}"
-                  href="{% url 'login' %}">ورود</a>
-              </li>
-              <li class="nav-item">
-                <a
-                  class="nav-link{% if request.resolver_match.url_name == 'signup' %} active{% endif %}"
-                  href="{% url 'signup' %}">ثبت‌نام</a>
-              </li>
-            {% endif %}
-          </ul>
+              </div>
+            </div>
+          {% else %}
+            <a class="nav-link top-actions__login" href="{% url 'login' %}">ورود</a>
+            <a class="btn btn-accent btn-sm" href="{% url 'signup' %}">ثبت‌نام</a>
+          {% endif %}
         </div>
       </div>
     </nav>
 
-    <main class="container site-container site-main">
+    {% block hero %}{% endblock %}
+
+    <main class="container site-container site-main" id="main" tabindex="-1">
       {% if messages %}
         <div class="site-messages" aria-live="polite" aria-atomic="false">
           {% for message in messages %}
             <div
-              class="alert site-alert {% if message.tags == 'error' %}alert-danger{% elif message.tags == 'success' %}alert-success{% else %}alert-info{% endif %} alert-dismissible fade show"
-              data-message-level="{{ message.tags }}"
+              class="alert site-alert {% if message.level_tag == 'error' %}alert-danger{% elif message.level_tag == 'success' %}alert-success{% else %}alert-info{% endif %} alert-dismissible fade show"
+              data-message-level="{{ message.level_tag }}"
               role="alert">
-              {% if message.tags == "success" %}
+              {% if message.level_tag == "success" %}
                 <i class="bi bi-check-circle-fill site-alert__icon" aria-hidden="true"></i>
-              {% elif message.tags == "error" %}
+              {% elif message.level_tag == "error" %}
                 <i class="bi bi-exclamation-triangle-fill site-alert__icon" aria-hidden="true"></i>
               {% else %}
                 <i class="bi bi-info-circle-fill site-alert__icon" aria-hidden="true"></i>
@@ -131,13 +123,36 @@
     <footer class="site-footer">
       <div class="container site-container">
         <span>رویدادهای دانشگاه</span>
-        <span>رویدادهای دانشگاه را دنبال کنید.</span>
+        <nav aria-label="پیوندهای پایین صفحه">
+          <a href="{% url 'event_list' %}">رویدادها</a>
+          <a href="{% url 'event_calendar' %}">تقویم</a>
+          <a href="{% url 'event_list' %}?period=past">برگزارشده‌ها</a>
+        </nav>
       </div>
     </footer>
 
-    <script
-      src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"
-      integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz"
-      crossorigin="anonymous"></script>
+    <nav class="bottom-nav" aria-label="منوی اصلی موبایل">
+      <a{% if request.resolver_match.url_name == 'home' %} class="active"{% endif %} href="{% url 'home' %}"><i class="bi bi-house" aria-hidden="true"></i>خانه</a>
+      <a{% if request.resolver_match.url_name == 'event_list' %} class="active"{% endif %} href="{% url 'event_list' %}"><i class="bi bi-search" aria-hidden="true"></i>رویدادها</a>
+      <a{% if request.resolver_match.url_name == 'event_calendar' %} class="active"{% endif %} href="{% url 'event_calendar' %}"><i class="bi bi-calendar3" aria-hidden="true"></i>تقویم</a>
+      {% if user.role == "STUDENT" or user.role == "ORGANIZER" %}
+        <a{% if request.resolver_match.url_name == 'my_events' %} class="active"{% endif %} href="{% url 'my_events' %}"><i class="bi bi-ticket-perforated" aria-hidden="true"></i>رویدادهای من</a>
+      {% elif user.role == "ADMIN" %}
+        <a{% if 'management' in request.resolver_match.url_name %} class="active"{% endif %} href="{% url 'management_dashboard' %}"><i class="bi bi-speedometer2" aria-hidden="true"></i>مدیریت</a>
+      {% else %}
+        <a{% if request.resolver_match.url_name == 'login' %} class="active"{% endif %} href="{% url 'login' %}"><i class="bi bi-person" aria-hidden="true"></i>ورود</a>
+      {% endif %}
+    </nav>
+
+    <dialog class="confirm-dialog" id="confirm-dialog" aria-labelledby="confirm-text">
+      <p id="confirm-text"></p>
+      <div class="confirm-dialog__actions">
+        <button class="btn btn-danger" type="button" data-confirm-yes>ادامه</button>
+        <button class="btn btn-outline-secondary" type="button" data-confirm-no>انصراف</button>
+      </div>
+    </dialog>
+
+    <script src="{% static 'vendor/bootstrap.bundle.min.js' %}"></script>
+    <script src="{% static 'js/site.js' %}"></script>
   </body>
 </html>

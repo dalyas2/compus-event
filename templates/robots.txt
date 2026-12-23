@@ -1,0 +1,5 @@
+User-agent: *
+Disallow: /management/
+Disallow: /accounts/
+Disallow: /events/my/
+Sitemap: {{ request.scheme }}://{{ request.get_host }}{% url 'sitemap' %}

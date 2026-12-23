@@ -28,10 +28,35 @@ def _env_int(name, default=0):
         return default
 
 
-DEBUG = _env_bool("DEBUG", False)
+configured_environment = os.getenv("DJANGO_ENV")
+if configured_environment is None:
+    ENVIRONMENT = "development" if _env_bool("DEBUG", False) else "production"
+else:
+    ENVIRONMENT = configured_environment.strip().lower()
+
+if ENVIRONMENT not in {"development", "testing", "production"}:
+    raise ImproperlyConfigured(
+        "DJANGO_ENV must be development, testing, or production."
+    )
+
+IS_PRODUCTION = ENVIRONMENT == "production"
+IS_TESTING = ENVIRONMENT == "testing"
+
+DEBUG = _env_bool("DEBUG", ENVIRONMENT == "development")
+if IS_PRODUCTION and DEBUG:
+    raise ImproperlyConfigured("DEBUG must be False in production.")
 
 SECRET_KEY = os.getenv("SECRET_KEY", "").strip()
-if not SECRET_KEY:
+if IS_PRODUCTION:
+    if (
+        len(SECRET_KEY) < 50
+        or len(set(SECRET_KEY)) < 5
+        or SECRET_KEY.startswith("django-insecure-")
+    ):
+        raise ImproperlyConfigured(
+            "Production requires a strong SECRET_KEY provided by the environment."
+        )
+elif not SECRET_KEY:
     if DEBUG:
         SECRET_KEY = "django-insecure-local-development-only"
     else:
@@ -52,6 +77,7 @@ INSTALLED_APPS = [
     "django.contrib.contenttypes",
     "django.contrib.sessions",
     "django.contrib.messages",
+    "django.contrib.sitemaps",
     "django.contrib.staticfiles",
     "accounts.apps.AccountsConfig",
     "events.apps.EventsConfig",
@@ -85,6 +111,7 @@ TEMPLATES = [
                 "django.template.context_processors.request",
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
+                "events.context_processors.site_context",
             ],
         },
     },
@@ -125,7 +152,7 @@ AUTH_PASSWORD_VALIDATORS = [
 ]
 
 LANGUAGE_CODE = "fa"
-TIME_ZONE = os.getenv("TIME_ZONE", "UTC")
+TIME_ZONE = os.getenv("TIME_ZONE", "").strip() or "Asia/Tehran"
 USE_I18N = True
 USE_TZ = True
 
@@ -141,6 +168,29 @@ STORAGES = {
     },
 }
 
+# Without EMAIL_HOST, development prints messages to the console and production
+# hides the password-reset link because no message could be delivered.
+EMAIL_HOST = os.getenv("EMAIL_HOST", "").strip()
+EMAIL_PORT = _env_int("EMAIL_PORT", 587)
+EMAIL_HOST_USER = os.getenv("EMAIL_HOST_USER", "").strip()
+EMAIL_HOST_PASSWORD = os.getenv("EMAIL_HOST_PASSWORD", "")
+EMAIL_USE_SSL = EMAIL_PORT == 465
+EMAIL_USE_TLS = _env_bool("EMAIL_USE_TLS", not EMAIL_USE_SSL) and not EMAIL_USE_SSL
+EMAIL_TIMEOUT = 10
+DEFAULT_FROM_EMAIL = (
+    os.getenv("DEFAULT_FROM_EMAIL", "").strip()
+    or EMAIL_HOST_USER
+    or "campus-events@localhost"
+)
+if EMAIL_HOST:
+    EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
+elif IS_PRODUCTION:
+    EMAIL_BACKEND = "django.core.mail.backends.dummy.EmailBackend"
+else:
+    EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
+PASSWORD_RESET_ENABLED = bool(EMAIL_HOST) or not IS_PRODUCTION
+NOTIFY_BY_EMAIL = _env_bool("NOTIFY_BY_EMAIL", False) and bool(EMAIL_HOST)
+
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 CSRF_TRUSTED_ORIGINS = [
@@ -149,10 +199,28 @@ CSRF_TRUSTED_ORIGINS = [
     if origin.strip()
 ]
 
-SECURE_SSL_REDIRECT = _env_bool("SECURE_SSL_REDIRECT", not DEBUG)
-SESSION_COOKIE_SECURE = _env_bool("SESSION_COOKIE_SECURE", not DEBUG)
-CSRF_COOKIE_SECURE = _env_bool("CSRF_COOKIE_SECURE", not DEBUG)
-SECURE_HSTS_SECONDS = _env_int("SECURE_HSTS_SECONDS", 0)
+if IS_PRODUCTION:
+    SECURE_SSL_REDIRECT = True
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    SECURE_HSTS_SECONDS = _env_int("SECURE_HSTS_SECONDS", 3600)
+    if SECURE_HSTS_SECONDS == 0:
+        raise ImproperlyConfigured(
+            "Production requires SECURE_HSTS_SECONDS to be greater than zero."
+        )
+elif IS_TESTING:
+    SECURE_SSL_REDIRECT = False
+    SESSION_COOKIE_SECURE = False
+    CSRF_COOKIE_SECURE = False
+    SECURE_HSTS_SECONDS = 0
+else:
+    SECURE_SSL_REDIRECT = _env_bool("SECURE_SSL_REDIRECT", False)
+    SESSION_COOKIE_SECURE = _env_bool("SESSION_COOKIE_SECURE", False)
+    CSRF_COOKIE_SECURE = _env_bool("CSRF_COOKIE_SECURE", False)
+    SECURE_HSTS_SECONDS = _env_int("SECURE_HSTS_SECONDS", 0)
+
+SECURE_HSTS_INCLUDE_SUBDOMAINS = False
+SECURE_HSTS_PRELOAD = False
 SECURE_CONTENT_TYPE_NOSNIFF = _env_bool(
     "SECURE_CONTENT_TYPE_NOSNIFF",
     True,

@@ -10,6 +10,7 @@ urlpatterns = [
         views.management_user_detail,
         name="management_user_detail",
     ),
+    path("requests/", views.management_requests, name="management_requests"),
     path("events/", views.management_events, name="management_events"),
     path(
         "events/<int:event_id>/",
@@ -20,6 +21,11 @@ urlpatterns = [
         "events/<int:event_id>/edit/",
         views.management_event_edit,
         name="management_event_edit",
+    ),
+    path(
+        "events/<int:event_id>/cancel/",
+        views.management_event_cancel,
+        name="management_event_cancel",
     ),
     path(
         "events/<int:event_id>/delete/",

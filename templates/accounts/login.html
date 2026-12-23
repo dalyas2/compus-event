@@ -3,12 +3,12 @@
 {% block title %}ورود | رویدادهای دانشگاه{% endblock %}
 
 {% block content %}
-  <div class="auth-layout">
+  <div class="auth-layout auth-layout--split">
+    <div class="auth-art" aria-hidden="true" data-spotlight>
+      <span class="spotlight-lines"></span>
+      <p>رویدادهای علمی و دانشجویی دانشگاه</p>
+    </div>
     <section class="auth-card" aria-labelledby="auth-title">
-      <div class="auth-brand" aria-hidden="true">
-        <span class="site-brand__icon"><i class="bi bi-calendar2-event-fill"></i></span>
-        <span>رویدادهای دانشگاه</span>
-      </div>
       <h1 class="auth-title" id="auth-title">ورود</h1>
       <p class="auth-intro">برای مشاهده رویدادهای دانشگاه وارد حساب خود شوید.</p>
 
@@ -33,6 +33,9 @@
         {% endif %}
         <button class="btn btn-primary w-100" type="submit">ورود</button>
       </form>
+      {% if password_reset_enabled %}
+        <p class="auth-switch mb-0"><a href="{% url 'password_reset' %}">گذرواژه را فراموش کرده‌اید؟</a></p>
+      {% endif %}
       <p class="auth-switch mb-0">
         حساب کاربری ندارید؟ <a href="{% url 'signup' %}">ثبت‌نام کنید</a>
       </p>

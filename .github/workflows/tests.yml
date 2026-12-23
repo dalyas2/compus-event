@@ -41,6 +41,7 @@ jobs:
       - name: Run tests
         run: python manage.py test
         env:
+          DJANGO_ENV: testing
           SECRET_KEY: ci-only-dummy-secret-key
           DEBUG: "False"
           SECURE_SSL_REDIRECT: "False"

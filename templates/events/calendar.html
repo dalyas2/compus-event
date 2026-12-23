@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% load static %}
+{% load jalali_tags %}
+
+{% block title %}تقویم {{ month_title }} | رویدادهای دانشگاه{% endblock %}
+
+{% block hero %}
+  <div class="page-banner" data-spotlight data-live="#month-head, #month-view" data-live-links=".calendar-nav a">
+    <span class="spotlight-lines" aria-hidden="true"></span>
+    <div class="container site-container">
+  <header class="section-heading calendar-heading" id="month-head">
+    <h1 class="page-heading">{{ month_title }}</h1>
+    <nav class="calendar-nav" aria-label="جابه‌جایی بین ماه‌ها">
+      <a class="btn btn-outline-secondary" href="?month={{ previous }}">
+        <i class="bi bi-chevron-right" aria-hidden="true"></i> ماه قبل
+      </a>
+      {% if not is_current %}
+        <a class="btn btn-outline-primary" href="{% url 'event_calendar' %}">ماه جاری</a>
+      {% endif %}
+      <a class="btn btn-outline-secondary" href="?month={{ next }}">
+        ماه بعد <i class="bi bi-chevron-left" aria-hidden="true"></i>
+      </a>
+    </nav>
+  </header>
+    </div>
+  </div>
+{% endblock %}
+
+{% block content %}
+
+  <div id="month-view">
+  <table class="month-grid">
+    <caption class="visually-hidden">رویدادهای {{ month_title }}</caption>
+    <thead>
+      <tr>{% for name in weekday_names %}<th scope="col">{{ name }}</th>{% endfor %}</tr>
+    </thead>
+    <tbody>
+      {% for week in weeks %}
+        <tr>
+          {% for day in week %}
+            {% if day %}
+              <td class="{% if day.is_today %}is-today{% endif %}{% if forloop.last %} is-friday{% endif %}">
+                <span class="month-grid__number">{{ day.number|fa }}{% if day.is_today %}<span class="visually-hidden"> امروز</span>{% endif %}</span>
+                {% for event in day.events %}
+                  <a
+                    class="month-grid__event {{ event.category_css_class }}"
+                    href="{% url 'event_detail' event_id=event.pk %}">
+                    <span>{{ event.start_time|jtime }}</span> {{ event.title }}
+                  </a>
+                {% endfor %}
+              </td>
+            {% else %}
+              <td class="is-blank"></td>
+            {% endif %}
+          {% endfor %}
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <div class="month-agenda">
+    {% for day in month_events %}
+      <section>
+        <h2>{{ day.weekday }} {{ day.number|fa }}</h2>
+        {% for event in day.events %}
+          <a class="month-grid__event {{ event.category_css_class }}" href="{% url 'event_detail' event_id=event.pk %}">
+            <span>{{ event.start_time|jtime }}</span> {{ event.title }}
+          </a>
+        {% endfor %}
+      </section>
+    {% endfor %}
+  </div>
+  {% if not month_events %}
+    <p class="calendar-empty">در این ماه رویدادی ثبت نشده است.</p>
+  {% endif %}
+  </div>
+{% endblock %}

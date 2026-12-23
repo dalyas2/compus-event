@@ -1,17 +1,23 @@
 {% extends "base.html" %}
+{% load jalali_tags %}
 
 {% block title %}شرکت‌کنندگان رویداد | رویدادهای دانشگاه{% endblock %}
 
 {% block content %}
   <header class="section-heading attendees-heading">
     <div>
-      <p class="eyebrow mb-2">نمای کلی رویداد</p>
       <h1 class="page-heading">شرکت‌کنندگان</h1>
       <p class="page-subtitle">{{ event.title }}</p>
     </div>
-    <a class="btn btn-outline-secondary" href="{% url 'event_detail' event_id=event.pk %}">
-      بازگشت به رویداد
-    </a>
+    <div class="d-flex flex-wrap gap-2">
+      <a class="btn btn-primary" href="{% url 'event_check_in' event_id=event.pk %}">
+        <i class="bi bi-qr-code-scan me-2" aria-hidden="true"></i>ثبت حضور
+      </a>
+      <a class="btn btn-outline-primary" href="{% url 'event_attendees_csv' event_id=event.pk %}">
+        <i class="bi bi-download me-2" aria-hidden="true"></i>خروجی اکسل (CSV)
+      </a>
+      <a class="btn btn-outline-secondary" href="{% url 'event_detail' event_id=event.pk %}">بازگشت به رویداد</a>
+    </div>
   </header>
 
   <div class="attendees-grid">
@@ -25,7 +31,8 @@
           <thead>
             <tr>
               <th scope="col">#</th>
-              <th scope="col">نام کاربری</th>
+              <th scope="col">نام</th>
+              <th scope="col">حضور</th>
               <th scope="col">رایانامه</th>
             </tr>
           </thead>
@@ -33,12 +40,28 @@
             {% for registration in confirmed_attendees %}
               <tr>
                 <th scope="row">{{ forloop.counter }}</th>
-                <td><bdi dir="ltr">{{ registration.user.username }}</bdi></td>
-                <td><bdi dir="ltr">{{ registration.user.email }}</bdi></td>
+                <td>{% if registration.user.get_full_name %}{{ registration.user.get_full_name }}<br>{% endif %}<bdi class="latin">{{ registration.user.username }}</bdi></td>
+                <td>
+                  {% if check_in_open %}
+                    <form method="post" action="{% url 'check_in_ticket' ticket_code=registration.ticket_code %}">
+                      {% csrf_token %}
+                      <input type="hidden" name="next" value="{{ request.path }}">
+                      {% if registration.checked_in_at %}
+                        <input type="hidden" name="undo" value="1">
+                        <button class="btn btn-sm btn-success" type="submit" title="برداشتن ثبت حضور">
+                          <i class="bi bi-check-lg" aria-hidden="true"></i> حاضر
+                        </button>
+                      {% else %}
+                        <button class="btn btn-sm btn-outline-secondary" type="submit">ثبت</button>
+                      {% endif %}
+                    </form>
+                  {% elif registration.checked_in_at %}حاضر{% else %}-{% endif %}
+                </td>
+                <td><bdi class="latin">{{ registration.user.email }}</bdi></td>
               </tr>
             {% empty %}
               <tr>
-                <td colspan="3">
+                <td colspan="4">
                   <span class="attendees-empty-row">
                     <i class="bi bi-people" aria-hidden="true"></i>شرکت‌کننده تأییدشده‌ای وجود ندارد.
                   </span>
@@ -60,7 +83,7 @@
           <thead>
             <tr>
               <th scope="col">جایگاه</th>
-              <th scope="col">نام کاربری</th>
+              <th scope="col">نام</th>
               <th scope="col">رایانامه</th>
             </tr>
           </thead>
@@ -68,8 +91,8 @@
             {% for registration in waitlisted_attendees %}
               <tr>
                 <th scope="row">{{ forloop.counter }}</th>
-                <td><bdi dir="ltr">{{ registration.user.username }}</bdi></td>
-                <td><bdi dir="ltr">{{ registration.user.email }}</bdi></td>
+                <td>{% if registration.user.get_full_name %}{{ registration.user.get_full_name }}<br>{% endif %}<bdi class="latin">{{ registration.user.username }}</bdi></td>
+                <td><bdi class="latin">{{ registration.user.email }}</bdi></td>
               </tr>
             {% empty %}
               <tr>
@@ -85,4 +108,17 @@
       </div>
     </section>
   </div>
+
+  {% if confirmed_count or waitlist_count %}
+    <section class="announce-card" aria-labelledby="announce-title">
+      <h2 id="announce-title">پیام به ثبت‌نام‌شدگان</h2>
+      <p>این پیام در اعلان‌های همه افراد قطعی و لیست انتظار نمایش داده می‌شود.</p>
+      <form method="post" action="{% url 'event_announce' event_id=event.pk %}">
+        {% csrf_token %}
+        <label class="form-label" for="{{ announcement_form.message.id_for_label }}">{{ announcement_form.message.label }}</label>
+        {{ announcement_form.message }}
+        <button class="btn btn-primary mt-3" type="submit">ارسال پیام</button>
+      </form>
+    </section>
+  {% endif %}
 {% endblock %}

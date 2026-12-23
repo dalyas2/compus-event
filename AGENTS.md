@@ -26,7 +26,7 @@ Pattern: MVC (Django MTV) plus a dedicated service layer.
 | Layer | Location | Responsibility |
 |---|---|---|
 | Models | `models.py` | Data structure and DB constraints only. No business rules. |
-| Services | `services/` | ALL business rules R1-R7 live here and nowhere else. |
+| Services | `services/` | ALL business rules R1-R10 live here and nowhere else. |
 | Views | `views.py` | Parse request, check permissions, call a service, return a response. |
 | Forms | `forms.py` | Input validation (format only). |
 | Templates | `templates/` | Display only. No business logic. |
@@ -73,6 +73,17 @@ templates/              # base layout
 - R7 Cancelled events: hidden from the public event list, but still shown on the
   My Events page of students already registered, with the status "Cancelled".
 
+- R8 Registration deadline: an optional deadline, never after the start time, closes
+  new registrations. Cancelling stays possible until the event starts.
+- R9 Attendance: only the owning organizer can check in, only Confirmed
+  registrations, and only from two hours before the start.
+- R10 Feedback: only Confirmed registrants, only after the event has ended, one
+  editable feedback per registration. Comments are shown without names.
+
+Notifications are created only by services (promotion, cancellation, schedule change,
+announcement, organizer request). Emails are sent after commit and never undo the work.
+Show dates through the filters in `events/templatetags/jalali_tags.py`.
+
 Registration status values: `CONFIRMED`, `WAITLISTED`.
 Waitlist position = order of `created_at` (then `id`) among WAITLISTED
 registrations of the same event.
@@ -90,7 +101,8 @@ Cancelling a registration deletes it (or marks it cancelled) and runs R3.
 - Student: list/search/filter events, register, cancel own registration, see own
   registrations and waitlist position.
 - Organizer: create events, edit/cancel ONLY events they own, see attendee list and waiting list (in order) of their own events.
-- Admin: manage users, grant the Organizer role, access Django admin panel.
+- Admin: manage users, decide organizer requests, edit/cancel any event, delete events
+  without registrations, all in the custom panel at `/management/`.
 - Hiding a button in a template is NOT access control. Every view must check the
   role and ownership on the server and return 403/404 when not allowed.
 
@@ -103,7 +115,7 @@ Cancelling a registration deletes it (or marks it cancelled) and runs R3.
 
 ## Testing requirements
 
-- Every business rule R1-R7 needs at least one automated test, with a test
+- Every business rule R1-R10 needs at least one automated test, with a test
   name that mentions the rule (e.g. `test_r3_promotes_first_waitlisted`).
 - Also test: login/logout, role restrictions (student, organizer, admin),
   organizer cannot edit another organizer's event, duplicate registration blocked,

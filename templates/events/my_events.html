@@ -1,46 +1,42 @@
 {% extends "base.html" %}
+{% load static %}
 
 {% block title %}رویدادهای من | رویدادهای دانشگاه{% endblock %}
 
-{% block content %}
+{% block hero %}
+  <div class="page-banner" data-spotlight>
+    <span class="spotlight-lines" aria-hidden="true"></span>
+    <div class="container site-container">
   <header class="section-heading">
-    <div>
-      <p class="eyebrow mb-2">تقویم شما</p>
-      <h1 class="page-heading">رویدادهای من</h1>
-    </div>
+    <h1 class="page-heading">رویدادهای من</h1>
+    <a class="btn btn-outline-primary" href="{% url 'saved_events' %}">
+      <i class="bi bi-bookmark me-2" aria-hidden="true"></i>ذخیره‌شده‌ها
+    </a>
   </header>
-
-  <div class="my-events-list">
-    {% for item in registrations %}
-      <a
-        class="my-event-card"
-        href="{% url 'event_detail' event_id=item.registration.event_id %}">
-        <div class="my-event-card__main">
-          <h2>{{ item.registration.event.title }}</h2>
-          <div class="my-event-card__details">
-            <span>
-              <i class="bi bi-calendar3" aria-hidden="true"></i>
-              <bdi dir="ltr">{{ item.registration.event.start_time|date:"Y/m/d - H:i" }}</bdi>
-            </span>
-            <span>
-              <i class="bi bi-geo-alt" aria-hidden="true"></i>
-              <bdi>{{ item.registration.event.location }}</bdi>
-            </span>
-          </div>
-        </div>
-        <span class="status-badge {{ item.state.badge_class }}">
-          {{ item.state.display_label }}
-        </span>
-      </a>
-    {% empty %}
-      <div class="empty-state">
-        <span class="empty-state__icon" aria-hidden="true">
-          <i class="bi bi-calendar2-plus"></i>
-        </span>
-        <h2 class="h5">هنوز ثبت‌نامی ندارید</h2>
-        <p>شما در هیچ رویدادی ثبت‌نام نکرده‌اید.</p>
-        <a class="btn btn-primary mt-3" href="{% url 'event_list' %}">مشاهده رویدادها</a>
-      </div>
-    {% endfor %}
+    </div>
   </div>
+{% endblock %}
+
+{% block content %}
+
+  {% if upcoming %}
+    <h2 class="list-title">پیش رو</h2>
+    <div class="my-events-list">
+      {% for item in upcoming %}{% include "events/_agenda_item.html" with show_tickets=True %}{% endfor %}
+    </div>
+  {% endif %}
+  {% if archive %}
+    <h2 class="list-title">گذشته و لغوشده</h2>
+    <div class="my-events-list">
+      {% for item in archive %}{% include "events/_agenda_item.html" %}{% endfor %}
+    </div>
+  {% endif %}
+  {% if not upcoming and not archive %}
+    <div class="empty-state">
+      <span class="empty-state__icon" aria-hidden="true"><i class="bi bi-calendar2-plus"></i></span>
+      <h2 class="h5">هنوز ثبت‌نامی ندارید</h2>
+      <p>رویدادی را انتخاب کنید تا اینجا کنار بلیت آن دیده شود.</p>
+      <a class="btn btn-primary mt-3" href="{% url 'event_list' %}">مشاهده رویدادها</a>
+    </div>
+  {% endif %}
 {% endblock %}

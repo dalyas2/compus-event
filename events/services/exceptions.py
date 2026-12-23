@@ -36,3 +36,15 @@ class CapacityBelowConfirmedError(BusinessRuleError):
 
 class InvalidEventDataError(BusinessRuleError):
     """Raised when event data violates service-level validation."""
+
+
+class RegistrationClosedError(BusinessRuleError):
+    """Raised when the registration deadline of an event has passed."""
+
+
+class CheckInError(BusinessRuleError):
+    """Raised when attendance cannot be recorded for a registration."""
+
+
+class FeedbackNotAllowedError(BusinessRuleError):
+    """Raised when a user may not leave feedback for an event."""

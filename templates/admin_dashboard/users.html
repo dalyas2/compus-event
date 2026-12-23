@@ -5,7 +5,6 @@
 {% block content %}
   <header class="section-heading management-heading">
     <div>
-      <p class="eyebrow mb-2">مدیریت سامانه</p>
       <h1 class="page-heading">کاربران</h1>
       <p class="page-subtitle">جست‌وجو و مدیریت حساب‌های کاربری</p>
     </div>
@@ -52,8 +51,8 @@
               {% for account in page_obj %}
                 <tr>
                   <td>{{ account.get_full_name|default:"—" }}</td>
-                  <td><bdi dir="ltr">{{ account.username }}</bdi></td>
-                  <td><bdi dir="ltr">{{ account.email|default:"—" }}</bdi></td>
+                  <td><bdi class="latin">{{ account.username }}</bdi></td>
+                  <td><bdi class="latin">{{ account.email|default:"—" }}</bdi></td>
                   <td>{{ account.get_role_display }}</td>
                   <td>
                     {% if account.is_active %}

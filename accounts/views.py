@@ -1,4 +1,7 @@
 from django.contrib import messages
+from django.contrib.auth.views import PasswordChangeView
+from django.contrib.messages.views import SuccessMessageMixin
+from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 from django.db.models import Q, Value
 from django.db.models.functions import Concat
@@ -10,11 +13,18 @@ from django.views.decorators.http import require_POST
 
 from accounts.forms import AdminUserForm
 from accounts.models import User
-from accounts.services import AdminUserUpdateError, update_user_as_admin
+from accounts.services import (
+    AdminUserUpdateError,
+    decide_organizer_request,
+    pending_organizer_requests,
+    request_organizer_role,
+    update_user_as_admin,
+)
 from events.forms import EventForm
 from events.models import Event
 from events.permissions import role_required
 from events.services.event_service import (
+    cancel_event as cancel_event_service,
     delete_event as delete_event_service,
     update_event,
 )
@@ -23,15 +33,54 @@ from events.services.exceptions import (
     EventHasRegistrationsError,
     EventNotFoundError,
 )
-from events.services.queries import get_admin_event, get_admin_events
+from events.services.queries import (
+    get_admin_event,
+    get_admin_events,
+    get_admin_overview,
+)
 
-from .forms import SignUpForm
+from .forms import ProfileForm, SignUpForm, StyledPasswordChangeForm
 
 
-class SignUpView(CreateView):
+class SignUpView(SuccessMessageMixin, CreateView):
     form_class = SignUpForm
     template_name = "accounts/signup.html"
     success_url = reverse_lazy("login")
+    success_message = "حساب شما ساخته شد. حالا وارد شوید."
+
+
+class PasswordChange(SuccessMessageMixin, PasswordChangeView):
+    form_class = StyledPasswordChangeForm
+    template_name = "accounts/password_change.html"
+    success_url = reverse_lazy("profile")
+    success_message = "گذرواژه شما تغییر کرد."
+
+
+@login_required
+def profile(request):
+    """Show and update the signed-in user's own details."""
+    # A separate instance keeps invalid input out of request.user in the navbar.
+    form = ProfileForm(
+        request.POST or None,
+        instance=User.objects.get(pk=request.user.pk),
+    )
+    if request.method == "POST" and form.is_valid():
+        form.save()
+        messages.success(request, "مشخصات شما ذخیره شد.")
+        return redirect("profile")
+    return render(request, "accounts/profile.html", {"form": form})
+
+
+@login_required
+@require_POST
+def request_organizer(request):
+    try:
+        request_organizer_role(request.user)
+    except AdminUserUpdateError as error:
+        messages.error(request, str(error))
+    else:
+        messages.success(request, "درخواست شما ثبت شد و مدیر سامانه آن را بررسی می‌کند.")
+    return redirect("profile")
 
 
 @role_required(User.Role.ADMIN)
@@ -47,6 +96,8 @@ def management_dashboard(request):
         "total_events": events.count(),
         "published_events": events.filter(is_cancelled=False).count(),
         "cancelled_events": events.filter(is_cancelled=True).count(),
+        "pending_requests": pending_organizer_requests().count(),
+        **get_admin_overview(),
     }
     return render(request, "admin_dashboard/dashboard.html", context)
 
@@ -107,6 +158,34 @@ def management_user_detail(request, user_id):
         request,
         "admin_dashboard/user_detail.html",
         {"managed_user": user, "form": form},
+    )
+
+
+@role_required(User.Role.ADMIN)
+def management_requests(request):
+    """List organizer requests on GET; approve or reject one on POST."""
+    if request.method == "POST":
+        user_id = request.POST.get("user_id", "")
+        decision = request.POST.get("decision")
+        if not user_id.isdecimal() or decision not in ("approve", "reject"):
+            messages.error(request, "درخواست معتبر نیست.")
+            return redirect("management_requests")
+        try:
+            user = decide_organizer_request(
+                request.user,
+                int(user_id),
+                approve=decision == "approve",
+            )
+        except AdminUserUpdateError as error:
+            messages.error(request, str(error))
+        else:
+            result = "تأیید" if decision == "approve" else "رد"
+            messages.success(request, f"درخواست {user.username} {result} شد.")
+        return redirect("management_requests")
+    return render(
+        request,
+        "admin_dashboard/requests.html",
+        {"requests": pending_organizer_requests()},
     )
 
 
@@ -183,6 +262,21 @@ def management_event_edit(request, event_id):
         "admin_dashboard/event_edit.html",
         {"event": event, "form": form},
     )
+
+
+@role_required(User.Role.ADMIN)
+@require_POST
+def management_event_cancel(request, event_id):
+    """Cancel an event through the event service, preserving R7 records."""
+    try:
+        cancel_event_service(request.user, event_id)
+    except EventNotFoundError:
+        raise Http404
+    except BusinessRuleError as error:
+        messages.error(request, str(error))
+    else:
+        messages.success(request, "رویداد لغو شد و به ثبت‌نام‌شدگان خبر داده شد.")
+    return redirect("management_event_detail", event_id=event_id)
 
 
 @role_required(User.Role.ADMIN)
